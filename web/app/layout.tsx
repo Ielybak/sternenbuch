@@ -1,0 +1,25 @@
+import type { Metadata, Viewport } from "next";
+import { Cormorant_Garamond, Inter } from "next/font/google";
+import CookieBanner from "@/components/CookieBanner";
+import "./globals.css";
+
+const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600", "700"], style: ["normal", "italic"], variable: "--font-serif" });
+const sans = Inter({ subsets: ["latin"], variable: "--font-sans" });
+
+export const metadata: Metadata = {
+  title: "Lenas Sternenbuch · Dein persönliches Geburtshoroskop",
+  description: "Beantworte ein paar Fragen und Lena schreibt dein persönliches Sternenbuch, berechnet aus deinem exakten Geburtshimmel.",
+  robots: { index: true, follow: true },
+};
+export const viewport: Viewport = { themeColor: "#0E1230", width: "device-width", initialScale: 1 };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="de" className={`${serif.variable} ${sans.variable}`}>
+      <body>
+        {children}
+        <CookieBanner />
+      </body>
+    </html>
+  );
+}

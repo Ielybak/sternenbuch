@@ -187,7 +187,7 @@ table.pos tr:nth-child(odd) td { background: #F6EFE1; }
 
 
 def build_html(chart: Chart, first_name: str, chapters: dict[str, str], year: int = 2027) -> str:
-    specs = [s for s in chapters_for(chart) if s.key in chapters]
+    specs = [s for s in chapters_for(chart, "partner" in chapters) if s.key in chapters]
     sun, moon = chart.p("sonne"), chart.p("mond")
     asc = chart.points.get("asc")
     big3 = f"SONNE {sun.sign.upper()}  ·  MOND {moon.sign.upper()}"
@@ -241,7 +241,7 @@ def build_html(chart: Chart, first_name: str, chapters: dict[str, str], year: in
 
 def chapter_glyph(key: str, chart: Chart) -> str:
     m = {"sonne": "☉", "mond": "☽", "venus": "♀", "mars": "♂", "merkur": "☿", "glueck": "♃ ♄", "knoten": "☊",
-         "herz": "♡", "aszendent": sign_glyph(chart.points["asc"].sign) if "asc" in chart.points else "✦"}
+         "herz": "♡", "partner": "♀ ♂", "aszendent": sign_glyph(chart.points["asc"].sign) if "asc" in chart.points else "✦"}
     return m.get(key, "✦")
 
 

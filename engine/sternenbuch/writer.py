@@ -62,6 +62,9 @@ CHAPTER_BRIEFS = {
     "jahr": "Ihr Jahr 2027: nutze die gelieferten Transite der langsamen Planeten und ihre Geburtspositionen. "
             "Gliedere nach Quartalen oder Monaten, je 2–4 Sätze, mit einem Fokus auf ihr Herzensthema.",
     "abschied": "Lenas Abschiedsworte, drei Sätze zum Mitnehmen, ein persönlicher Segenswunsch.",
+    "partner": "Synastrie mit ihrem Partner (Daten unten): Sonne, Mond, Venus und Mars beider im Vergleich, die "
+               "wichtigsten Aspekte zwischen ihren Planeten, was sie verbindet, wo es reibt und wie die Beziehung "
+               "wachsen kann. Respektvoll über den Partner, keine Urteile, keine Vorhersage einer Trennung.",
 }
 
 
@@ -100,12 +103,16 @@ def write_chapter(client: anthropic.Anthropic, chart: Chart, spec: ChapterSpec, 
 
 
 def write_book(chart: Chart, first_name: str, concern: str, transit_text: str = "",
-               workers: int = 5) -> dict[str, str]:
+               partner: tuple[str, Chart] | None = None, workers: int = 5) -> dict[str, str]:
     client = anthropic.Anthropic(max_retries=4)
-    specs = chapters_for(chart)
+    specs = chapters_for(chart, partner is not None)
 
     def job(spec: ChapterSpec) -> tuple[str, str]:
-        extra = f"Transite 2027 (Mitte jedes Monats):\n{transit_text}\n\n" if spec.key == "jahr" else ""
+        extra = ""
+        if spec.key == "jahr":
+            extra = f"Transite 2027 (Mitte jedes Monats):\n{transit_text}\n\n"
+        elif spec.key == "partner" and partner:
+            extra = f"Partner: {partner[0]}\nSein Geburtshoroskop:\n{chart_facts(partner[1])}\n\n"
         return spec.key, write_chapter(client, chart, spec, first_name, concern, extra)
 
     with ThreadPoolExecutor(max_workers=workers) as pool:

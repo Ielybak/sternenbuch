@@ -41,8 +41,15 @@ CHAPTERS: list[ChapterSpec] = [
 ]
 
 
-def chapters_for(chart: Chart) -> list[ChapterSpec]:
-    return [c for c in CHAPTERS if chart.time_known or not c.needs_time]
+PARTNER = ChapterSpec("partner", "Ihr zwei", "Euer gemeinsamer Himmel", 1800)
+
+
+def chapters_for(chart: Chart, with_partner: bool = False) -> list[ChapterSpec]:
+    out = [c for c in CHAPTERS if chart.time_known or not c.needs_time]
+    if with_partner:
+        i = next(i for i, c in enumerate(out) if c.key == "herz") + 1
+        out.insert(i, PARTNER)
+    return out
 
 
 def chart_facts(chart: Chart) -> str:
