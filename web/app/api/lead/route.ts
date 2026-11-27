@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
     const { data, error } = await sb.from("leads").insert({
       email: body.email.toLowerCase(), first_name: birth.firstName, birth_date: birth.date, birth_time: birth.time,
       place: birth.place.name, country: birth.place.country, lat: birth.place.lat, lon: birth.place.lon, tz: pv.tz,
-      concern, sun: pv.sun, moon: pv.moon, asc: pv.asc, newsletter, utm: body.utm ?? null,
+      concern, sun: pv.sun, moon: pv.moon, ascendant: pv.asc, newsletter, utm: body.utm ?? null,
     }).select("id").single();
     if (error) console.error("lead insert", error);
     leadId = data?.id ?? null;

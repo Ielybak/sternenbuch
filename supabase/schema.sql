@@ -8,7 +8,7 @@ create table if not exists public.leads (
   birth_date date not null,
   birth_time time,
   place text, country text, lat double precision, lon double precision, tz text,
-  concern text, sun text, moon text, asc text,
+  concern text, sun text, moon text, ascendant text,
   newsletter boolean not null default false,
   utm jsonb
 );
