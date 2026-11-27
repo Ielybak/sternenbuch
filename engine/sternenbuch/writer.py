@@ -36,6 +36,11 @@ Format (Markdown, nichts anderes):
 - Keine Emojis, keine Tabellen, keine fetten Wörter außer höchstens zwei pro Kapitel.
 """
 
+if os.environ.get("STERNENBUCH_LANG", "").lower() == "fr":
+    # Mode test : texte en français pour la relecture (titres et mise en page restent en allemand).
+    SYSTEM += ("\nWICHTIG (Testmodus): Schreibe den gesamten Kapiteltext auf Französisch, im Tutoiement, "
+               "mit derselben Stimme und denselben Formatregeln.\n")
+
 CHAPTER_BRIEFS = {
     "brief": "Persönlicher Begrüßungsbrief von Lena. Was dieses Buch ist (eine Landkarte, kein Urteil), wie man "
              "es liest, ein erster Blick auf das, was ihren Himmel besonders macht, und ein Satz zu ihrem Herzensthema.",
