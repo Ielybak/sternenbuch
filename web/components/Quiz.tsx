@@ -4,12 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SIGNS, preview, sunSignFromDate, type Sign } from "@/lib/astro";
 import { skyChart, PLANET_NAME } from "@/lib/chart";
-import { CONCERNS, SUN_TRAITS } from "@/lib/content";
+import { ASC_LINE, CONCERNS, MOON_LINE, SUN_TRAITS } from "@/lib/content";
 import { ELEMENT, IN_SIGN } from "@/lib/teasers";
 import { loadQuiz, saveQuiz, type Place, type QuizState } from "@/lib/store";
 import { track } from "@/components/CookieBanner";
 import { BookCover, SignIcon, Wheel } from "@/components/Sky";
-import { DateFields, PlaceField, TimeWheel } from "@/components/Fields";
+import { DateWheel, PlaceField, TimeWheel } from "@/components/Fields";
+import Orrery from "@/components/Orrery";
 
 const STEPS = ["sign", "date", "time", "place", "reveal", "concern", "relation", "name", "calc", "email"] as const;
 type Step = (typeof STEPS)[number];
@@ -100,19 +101,31 @@ function SignStep({ s, onPick }: { s: QuizState; onPick: (sign: string) => void 
   );
 }
 
+const MONTHS_DE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+const fmtDate = (d: string) => { const [y, m, day] = d.split("-").map(Number); return `${day}. ${MONTHS_DE[m - 1]} ${y}`; };
+
+// la roulette démarre au milieu du signe choisi : moins de défilement
+const SIGN_MID: Record<string, string> = { Widder: "04-05", Stier: "05-05", Zwillinge: "06-05", Krebs: "07-07", "Löwe": "08-07", Jungfrau: "09-07",
+  Waage: "10-08", Skorpion: "11-07", "Schütze": "12-06", Steinbock: "01-05", Wassermann: "02-04", Fische: "03-05" };
+
 function DateStep({ s, set, next }: { s: QuizState; set: (p: Partial<QuizState>) => void; next: () => void }) {
-  const [date, setDate] = useState<string | null>(s.date ?? null);
-  const realSign = date ? sunSignFromDate(date) : null;
+  const start = s.date ?? `1970-${(s.sign && SIGN_MID[s.sign]) || "06-15"}`;
+  const [date, setDate] = useState<string>(start);
+  const [touched, setTouched] = useState(!!s.date);
+  const realSign = touched ? sunSignFromDate(date) : null;
   return (
     <div className="step">
       <h1 className="q">Wann bist du geboren?</h1>
       <p className="sub">An jedem Tag stehen die Planeten anders. Dein Geburtstag ist der Schlüssel zu deinem Himmel.</p>
-      <DateFields value={s.date} onChange={setDate} />
+      <div onPointerDown={() => setTouched(true)} onKeyDown={() => setTouched(true)} onWheel={() => setTouched(true)}>
+        <DateWheel value={start} onChange={setDate} />
+      </div>
+      <p className="time-unset">{touched ? `Geboren am ${fmtDate(date)}` : "Scrolle zu deinem Geburtstag"}</p>
       {realSign && s.sign && realSign !== s.sign && (
-        <p className="note">An diesem Tag stand die Sonne im Zeichen {realSign}. Das ist bei Geburtstagen an der Grenze zweier Zeichen häufig, ich rechne mit dem genauen Stand.</p>
+        <p className="note c">An diesem Tag stand die Sonne im Zeichen {realSign}. Das ist bei Geburtstagen an der Grenze zweier Zeichen häufig, ich rechne mit dem genauen Stand.</p>
       )}
       <div className="spacer" />
-      <button className="cta" disabled={!date} onClick={() => { set({ date: date!, preview: undefined }); next(); }}>Weiter</button>
+      <button className="cta" disabled={!touched} onClick={() => { set({ date, preview: undefined }); next(); }}>Weiter</button>
     </div>
   );
 }
@@ -166,28 +179,57 @@ function PlaceStep({ s, set, next }: { s: QuizState; set: (p: Partial<QuizState>
   );
 }
 
+const REVEAL_STEPS = ["Ich suche deine Sonne …", "Ich finde deinen Mond …", "Ich berechne deinen Aszendenten …", "Ich deute deine Kombination …"];
+
 function RevealStep({ s, next }: { s: QuizState; next: () => void }) {
   const pv = useMemo(() => s.date && s.place ? preview({ date: s.date, time: s.time ?? null, lat: s.place.lat, lon: s.place.lon }) : null, [s.date, s.time, s.place]);
+  const [pct, setPct] = useState(0);
+  useEffect(() => {
+    if (pct >= 100) return;
+    const t = setTimeout(() => setPct((x) => Math.min(100, x + 2)), 56);
+    return () => clearTimeout(t);
+  }, [pct]);
   if (!pv) return null;
-  const [a, b] = SUN_TRAITS[pv.sun];
+  const done = pct >= 100;
+  const [a, b, c] = SUN_TRAITS[pv.sun];
+  const label = REVEAL_STEPS[Math.min(REVEAL_STEPS.length - 1, Math.floor(pct / 25))];
   return (
     <div className="step reveal">
-      <div className="orbit-wrap" aria-hidden>
-        <div className="planet"><i /></div><div className="planet p2"><i /></div>
-        <SignIcon sign={pv.sun} size={84} className="big" />
-      </div>
-      <h1 className="q center">Sonne {IN_SIGN[pv.sun]}</h1>
-      <div className="facts">
-        <div><span>Element</span><b>{ELEMENT[pv.sun]}</b></div>
-        <div><span>Mond</span><b>{pv.moon}</b></div>
-        <div><span>Aszendent</span><b>{pv.asc ?? "ohne Geburtszeit unbekannt"}</b></div>
-        <div><span>Dein Wesen</span><b>{a}. {b}.</b></div>
-      </div>
-      <p className="rarity">{pv.asc
-        ? `Nur einer von 1.728 Menschen teilt deine Kombination aus Sonne, Mond und Aszendent.`
-        : `Nur einer von 144 Menschen teilt deine Kombination aus Sonne und Mond.`}</p>
-      <div className="spacer" />
-      <button className="cta" onClick={next}>Weiter</button>
+      <div className="orrery-wrap"><Orrery sign={pv.sun} revealed={done} /></div>
+      {!done ? (
+        <div className="loading">
+          <p className="loading-l" aria-live="polite">{label}</p>
+          <div className="lbar"><i style={{ width: `${pct}%` }} /></div>
+          <p className="loading-p">{pct} %</p>
+        </div>
+      ) : (
+        <>
+          <div className="rv rv1">
+            <p className="eyebrow">Deine Sonne</p>
+            <h1 className="sign-name">{pv.sun}</h1>
+            <p className="sign-sub">Element {ELEMENT[pv.sun]} · {DATE_RANGES[pv.sun]}</p>
+          </div>
+          <div className="trio rv rv2">
+            <div><SignIcon sign={pv.sun} size={24} /><span>Sonne</span><b>{pv.sun}</b></div>
+            <div><SignIcon sign={pv.moon} size={24} /><span>Mond</span><b>{pv.moon}</b></div>
+            <div>{pv.asc ? <SignIcon sign={pv.asc} size={24} /> : <i className="q-mark">?</i>}<span>Aszendent</span><b>{pv.asc ?? "ohne Uhrzeit"}</b></div>
+          </div>
+          <div className="rcard rv rv3">
+            <p className="k">Deine stärksten Eigenschaften</p>
+            <p className="traits"><span>{a}</span><span>{b}</span><span>{c}</span></p>
+          </div>
+          <div className="rcard rv rv4">
+            <p className="k">Dein Mond {IN_SIGN[pv.moon]}</p>
+            <p className="v">{MOON_LINE[pv.moon]}</p>
+            {pv.asc && <><hr /><p className="k">Dein Aszendent {pv.asc}</p><p className="v">{ASC_LINE[pv.asc]}</p></>}
+          </div>
+          <p className="rarity rv rv5">{pv.asc
+            ? <>Nur <b>einer von 1.728</b> Menschen teilt deine Kombination aus Sonne, Mond und Aszendent.</>
+            : <>Nur <b>einer von 144</b> Menschen teilt deine Kombination aus Sonne und Mond.</>}</p>
+          <div className="spacer" />
+          <button className="cta rv rv5" onClick={next}>Weiter zu meinem Buch</button>
+        </>
+      )}
     </div>
   );
 }

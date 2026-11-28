@@ -31,20 +31,41 @@ export function DateFields({ value, onChange, idPrefix = "d", short = false }: {
   );
 }
 
-function Column({ count, value, onChange, label }: { count: number; value: number; onChange: (v: number) => void; label: string }) {
+function Column({ count, value, onChange, label, labels, cls = "" }: { count: number; value: number; onChange: (v: number) => void; label: string; labels?: string[]; cls?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const t = useRef<ReturnType<typeof setTimeout> | null>(null);
   const H = 48;
   useEffect(() => { if (ref.current) ref.current.scrollTop = value * H; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { // nombre de jours qui change : on recale la colonne
+    if (value > count - 1) { onChange(count - 1); ref.current?.scrollTo({ top: (count - 1) * H, behavior: "smooth" }); }
+  }, [count]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="tw-col" ref={ref} role="listbox" aria-label={label} tabIndex={0}
+    <div className={`tw-col ${cls}`} ref={ref} role="listbox" aria-label={label} tabIndex={0}
       onScroll={(e) => { const el = e.currentTarget; if (t.current) clearTimeout(t.current);
         t.current = setTimeout(() => { const v = Math.max(0, Math.min(count - 1, Math.round(el.scrollTop / H))); if (v !== value) onChange(v); }, 80); }}
       onKeyDown={(e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const v = Math.max(0, Math.min(count - 1, value + (e.key === "ArrowDown" ? 1 : -1))); onChange(v); ref.current?.scrollTo({ top: v * H, behavior: "smooth" }); } }}>
       {Array.from({ length: count }, (_, i) => (
         <button key={i} type="button" role="option" aria-selected={i === value} className={i === value ? "on" : ""}
-          onClick={() => { onChange(i); ref.current?.scrollTo({ top: i * H, behavior: "smooth" }); }}>{pad(i)}</button>
+          onClick={() => { onChange(i); ref.current?.scrollTo({ top: i * H, behavior: "smooth" }); }}>{labels ? labels[i] : pad(i)}</button>
       ))}
+    </div>
+  );
+}
+
+const WHEEL_YEARS = Array.from({ length: 2010 - 1930 + 1 }, (_, i) => 1930 + i);
+/** Date à roulettes (jour, mois, année), comme l'heure. `onChange` reçoit toujours AAAA-MM-JJ. */
+export function DateWheel({ value, onChange, compact = false, defaultYear = 1970 }: { value?: string | null; onChange: (v: string) => void; compact?: boolean; defaultYear?: number }) {
+  const [y0, m0, d0] = (value || `${defaultYear}-06-15`).split("-").map(Number);
+  const [d, setD] = useState(d0 - 1); const [m, setM] = useState(m0 - 1);
+  const [yi, setYi] = useState(Math.max(0, WHEEL_YEARS.indexOf(y0)));
+  const y = WHEEL_YEARS[yi];
+  const days = new Date(y, m + 1, 0).getDate();
+  useEffect(() => { onChange(`${y}-${pad(m + 1)}-${pad(Math.min(d, days - 1) + 1)}`); }, [d, m, yi]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className={`timewheel datewheel${compact ? " compact" : ""}`}>
+      <Column count={days} value={Math.min(d, days - 1)} onChange={setD} label="Tag" labels={Array.from({ length: 31 }, (_, i) => String(i + 1))} cls="c-day" />
+      <Column count={12} value={m} onChange={setM} label="Monat" labels={compact ? MONTHS.map((n) => n.length > 5 ? `${n.slice(0, 3)}.` : n) : MONTHS} cls="c-month" />
+      <Column count={WHEEL_YEARS.length} value={yi} onChange={setYi} label="Jahr" labels={WHEEL_YEARS.map(String)} cls="c-year" />
     </div>
   );
 }
