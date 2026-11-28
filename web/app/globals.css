@@ -703,3 +703,9 @@ p.sub, .hero p, .block > p.lead, .addon p, .offer .compare, .cmt figcaption, .pr
 @keyframes mq { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } .marquee { overflow-x: auto; } }
 @media (min-width: 900px) { .marquee { margin: 6px 0 0; } .comments { display: none; } }
+/* Correctif : le bandeau de commentaires ne doit jamais élargir la page */
+html, body { overflow-x: hidden; }
+@supports (overflow: clip) { html, body { overflow-x: clip; } }
+.marquee { margin-left: -16px; margin-right: -16px; contain: paint; max-width: 100vw; }
+.marquee-track { padding-left: 16px; will-change: transform; }
+@media (min-width: 900px) { .marquee { margin-left: 0; margin-right: 0; max-width: 100%; } }
