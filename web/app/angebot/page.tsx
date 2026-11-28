@@ -168,7 +168,7 @@ function Offer() {
 
             <section className="block">
               <h2>Das sagt Lenas Community</h2>
-              <p className="lead">Über {TIKTOK.followers} Menschen folgen Lena und ihren Deutungen. Das schreiben sie ihr:</p>
+              <p className="lead">Seit 2023 begleitet Lena über {TIKTOK.followers} Menschen durch ihre Sterne.</p>
               <CommentMarquee />
 
             </section>
