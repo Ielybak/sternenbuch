@@ -3,12 +3,14 @@ import { db, brevoDoubleOptIn, brevoSend, siteUrl } from "@/lib/server";
 import { cleanBirth, cleanConcern, isEmail } from "@/lib/validate";
 import { preview } from "@/lib/astro";
 import { miniProfileEmail } from "@/lib/emails";
+import { normEmail } from "@/lib/email";
 
 // Enregistre le contact à la fin du quiz et envoie le mini-profil demandé.
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const birth = cleanBirth(body);
   if (!birth || !isEmail(body?.email)) return NextResponse.json({ error: "invalid" }, { status: 400 });
+  body.email = normEmail(body.email);
   const concern = cleanConcern(body.concern);
   const newsletter = body.newsletter === true;
   const pv = preview({ date: birth.date, time: birth.time, lat: birth.place.lat, lon: birth.place.lon });

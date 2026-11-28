@@ -11,6 +11,7 @@ import { track } from "@/components/CookieBanner";
 import { BookCover, Ornament, SignIcon, Wheel } from "@/components/Sky";
 import { DateWheel, PlaceField, TimeWheel } from "@/components/Fields";
 import Orrery from "@/components/Orrery";
+import { emailSuggestion, normEmail, validEmail } from "@/lib/email";
 
 const STEPS = ["sign", "date", "time", "place", "reveal", "concern", "relation", "name", "calc", "email"] as const;
 type Step = (typeof STEPS)[number];
@@ -308,15 +309,16 @@ function EmailStep({ s, set, giftCode, onDone }: { s: QuizState; set: (p: Partia
   const [nl, setNl] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  const ok = validEmail(email);
+  const hint = email.includes("@") ? emailSuggestion(email) : null;
   async function submit() {
     setBusy(true); setErr("");
     const r = await fetch("/api/lead", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ firstName: s.firstName, date: s.date, time: s.time ?? null, place: s.place, concern: s.concern,
-        email, newsletter: nl, utm: s.utm, gift: giftCode ?? null }) }).catch(() => null);
+        email: normEmail(email), newsletter: nl, utm: s.utm, gift: giftCode ?? null }) }).catch(() => null);
     if (!r || !r.ok) { setErr("Diese E-Mail-Adresse konnte nicht gespeichert werden. Bitte prüfe die Schreibweise."); setBusy(false); return; }
     const j = await r.json();
-    set({ email, newsletter: nl, leadId: j.leadId ?? undefined });
+    set({ email: normEmail(email), newsletter: nl, leadId: j.leadId ?? undefined });
     track("Lead");
     onDone();
   }
@@ -327,6 +329,8 @@ function EmailStep({ s, set, giftCode, onDone }: { s: QuizState; set: (p: Partia
       <p className="sub">Wohin darf ich es dir schicken? Du siehst dein Ergebnis sofort und bekommst es zusätzlich per E-Mail, damit es nicht verloren geht.</p>
       <label className="field-lbl" htmlFor="em">E-Mail-Adresse</label>
       <input id="em" type="email" autoComplete="email" inputMode="email" placeholder="name@beispiel.de" value={email} onChange={(e) => setEmail(e.target.value)} />
+      {hint && <button type="button" className="mail-hint" onClick={() => setEmail(hint)}>Meintest du <b>{hint}</b>?</button>}
+      {!ok && email.length > 5 && !hint && email.includes("@") && /[.][a-z]{2,}$/i.test(email) && <p className="mail-hint err">Diese Adresse enthält ein ungültiges Zeichen.</p>}
       <label className="check">
         <input type="checkbox" checked={nl} onChange={(e) => setNl(e.target.checked)} />
         <span>Ich möchte Lenas Sternenpost mit Impulsen zu meinen Sternen und Angeboten per E-Mail bekommen. Abmeldung jederzeit.</span>

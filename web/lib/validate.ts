@@ -22,5 +22,6 @@ export function cleanBirth(b: any): BirthData | null {
 export function cleanConcern(c: unknown): ConcernKey {
   return (CONCERNS.find((x) => x.key === c)?.key ?? "ich") as ConcernKey;
 }
-export const isEmail = (e: unknown): e is string =>
-  typeof e === "string" && e.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+import { validEmail } from "./email";
+export const isEmail = (e: unknown): e is string => validEmail(e);
+export const isUuid = (s: unknown): s is string => typeof s === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);

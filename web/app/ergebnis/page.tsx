@@ -10,6 +10,8 @@ import { benefits, IN_SIGN, ELEMENT } from "@/lib/teasers";
 import { loadQuiz, type QuizState } from "@/lib/store";
 import { BookCover, Glyph, Ornament, SignIcon, Wheel } from "@/components/Sky";
 import Footer from "@/components/Footer";
+import PromoBar from "@/components/PromoBar";
+import { OFFER, bookPrice, euro, promoActive } from "@/lib/offer";
 
 const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 const fmtDate = (d: string) => { const [y, m, day] = d.split("-").map(Number); return `${day}. ${MONTHS[m - 1]} ${y}`; };
@@ -44,6 +46,7 @@ function Result() {
 
   return (
     <>
+      <PromoBar />
       <main className="page">
         <div className="page-top"><div className="mark-pill"><div className="mark" translate="no">Lenas Sternenbuch</div></div></div>
 
@@ -70,9 +73,9 @@ function Result() {
           <p className="eyebrow c">Was dein Sternenbuch dir zeigt</p>
           <h2 className="c">In deinem Himmel steht mehr, als du ahnst</h2>
           <Ornament />
-          <p className="lead c">Ein gewöhnliches Horoskop kennt nur dein Sternzeichen. Dein Buch deutet jeden Planeten, jedes Haus und jeden Aspekt deines Himmels. Hier sind fünf Stellen daraus.</p>
+          <p className="lead c">Ein gewöhnliches Horoskop kennt nur dein Sternzeichen. Dein Buch deutet jeden Planeten, jedes Haus und jeden Aspekt deines Himmels. Drei Stellen daraus:</p>
           <div className="benefits">
-            {ordered.map((b, i) => (
+            {ordered.slice(0, 3).map((b, i) => (
               <article className={`benefit${i === 0 ? " focus" : ""}`} key={b.key}>
                 <div className="b-head">
                   <svg className="b-ic" viewBox="0 0 40 40" aria-hidden><circle cx="20" cy="20" r="19" fill="none" stroke="currentColor" strokeOpacity=".4" /><Glyph k={ICON[b.key]} x={20} y={20} size={20} /></svg>
@@ -84,21 +87,6 @@ function Result() {
             ))}
           </div>
           <p className="more">Und das ist erst der Anfang: <b>15 Kapitel, rund 60 Seiten</b>, nur über dich.</p>
-        </section>
-
-        <section className="block split book-split">
-          <div className="book-col"><BookCover name={name} sun={pv.sun} moon={pv.moon} asc={pv.asc} chart={chart} birth={birth} width={250} /></div>
-          <div>
-            <p className="eyebrow">Dein persönliches Buch</p>
-            <h2>Dein Buch ist bereit, geschrieben zu werden</h2>
-            <ul className="ticks">
-              <li>Berechnet aus deinem exakten Geburtsmoment mit den Ephemeriden der NASA</li>
-              <li>Deine Persönlichkeit, deine Liebe, deine Lebensaufgabe</li>
-              <li>Dein Jahr 2027 Monat für Monat, mit deinen günstigsten Zeiten</li>
-              <li>Als schönes PDF in etwa 10 Minuten in deinem Postfach</li>
-            </ul>
-            <a className="cta" href={offer}>Mein Sternenbuch ansehen</a>
-          </div>
         </section>
 
         <section className="block narrow">
@@ -114,12 +102,12 @@ function Result() {
           </div>
         </section>
 
-        <section className="block narrow c">
-          <Ornament />
+        <section className="block narrow c final-offer">
+          <div className="book-col"><BookCover name={name} sun={pv.sun} moon={pv.moon} asc={pv.asc} chart={chart} birth={birth} width={230} /></div>
           <p className="eyebrow c">{name}, stell dir vor</p>
           <p className="quote">Du verstehst endlich, warum du liebst, wie du liebst. Du weißt, was deine Aufgabe ist. Und du kennst die Monate, in denen 2027 der Wind auf deiner Seite steht.</p>
-          <div style={{ marginTop: 28 }}><a className="cta" href={offer}>Mein Sternenbuch ansehen</a></div>
-          <p className="note c">Dein Sternenprofil ist vollständig. Dein Buch kann sofort geschrieben werden.</p>
+          <p className="price-line">{promoActive() && <s>{euro(OFFER.book.amount)}</s>} <b>{euro(bookPrice())}</b> <span>· 15 Kapitel · rund 60 Seiten · PDF in 10 Minuten</span></p>
+          <a className="cta" href={offer}>Mein Sternenbuch ansehen</a>
         </section>
       </main>
       <Footer />
