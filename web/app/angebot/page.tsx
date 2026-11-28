@@ -7,7 +7,7 @@ import { preview } from "@/lib/astro";
 import { skyChart } from "@/lib/chart";
 import { CONCERN_TEASERS } from "@/lib/content";
 import { COMMENTS, TIKTOK } from "@/lib/community";
-import { OFFER, PROMO, bookPrice, euro, promoActive, promoPercent } from "@/lib/offer";
+import { OFFER, PROMO, bookPrice, euro, promoActive } from "@/lib/offer";
 import PromoBar from "@/components/PromoBar";
 import { CommentMarquee, RotatingQuote } from "@/components/Quotes";
 import { loadQuiz, saveQuiz, type Place, type QuizState } from "@/lib/store";
@@ -123,14 +123,14 @@ function Offer() {
               ) : (
                 <>
                   <div className="offer">
-                    {promo && <p className="promo-tag">{PROMO.label} · −{promoPercent()} % bis 30.11.</p>}
+                    {promo && <p className="promo-tag">{PROMO.label} · nur bis 30.11.</p>}
                     <div className="offer-head"><span className="n">Lenas Sternenbuch<small>PDF · rund 60 Seiten · 15 Kapitel</small></span>
-                      <span className="p">{promo && <s>{euro(PROMO.ref)}</s>}{euro(book)}{promo && <small className="next-price">ab 1.12. {euro(OFFER.book.amount)}</small>}</span></div>
+                      <span className="p">{euro(book)}{promo && <small className="next-price">danach {euro(OFFER.book.amount)}</small>}</span></div>
                     <ul className="ticks">
                       {teasers.map((t) => <li key={t}>{t}</li>)}
                       <li>Deine Geburtsgrafik mit allen Planeten{pv.asc ? ", Häusern" : ""} und Aspekten, verständlich erklärt</li>
                     </ul>
-                    <p className="compare">Einmalzahlung, kein Abo.{promo ? ` Black-Friday-Preis bis Montag, 30.11., 23:59 Uhr. Durchgestrichen: bisheriger Preis. Ab 1. Dezember kostet das Buch ${euro(OFFER.book.amount)}.` : ""}</p>
+                    <p className="compare">Einmalzahlung, kein Abo.</p>
                   </div>
 
                   <label className={`addon big ${partner ? "on" : ""}`}>

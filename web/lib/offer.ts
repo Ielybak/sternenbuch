@@ -7,7 +7,7 @@ export const OFFER = {
 } as const;
 
 // Promotion Black Friday : vraie date de fin (heure de Berlin). Ensuite le prix passe réellement à 29,99 € (site ET paiement).
-// Prix barré = 19,99 €, seul prix pratiqué depuis le lancement, donc le plus bas des 30 derniers jours (PAngV §11).
+// Aucun prix barré (choix de Yanis 28/11) : « Black-Friday-Preis 14,99 € · danach 29,99 € ».
 // Le 29,99 € n'est jamais barré : il est annoncé comme prix futur (« ab 1. Dezember »), ce qui n'est vrai que s'il est appliqué.
 export const PROMO = {
   label: "Black Friday",

@@ -1,7 +1,7 @@
 "use client";
 // Bandeau Black Friday avec compte à rebours réel jusqu'à la fin de l'offre (disparaît seul ensuite).
 import { useEffect, useState } from "react";
-import { PROMO, promoActive, promoPercent } from "@/lib/offer";
+import { OFFER, PROMO, euro, promoActive } from "@/lib/offer";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -20,7 +20,7 @@ export default function PromoBar() {
   return (
     <div className="promo-bar" role="status" translate="no">
       <span className="pb-tag">{PROMO.label}</span>
-      <span className="pb-txt">−{promoPercent()} % auf dein Buch</span>
+      <span className="pb-txt">{euro(PROMO.book)} · danach {euro(OFFER.book.amount)}</span>
       <span className="pb-time" aria-label="Angebot endet in">noch <b>{c.text}</b></span>
     </div>
   );

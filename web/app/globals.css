@@ -712,3 +712,4 @@ html, body { overflow-x: hidden; }
 /* Ordinateur : la colonne de l'offre ne doit pas grandir avec la largeur du bandeau de commentaires */
 .offer-main, .offer-aside, .block { min-width: 0; }
 @media (min-width: 900px) { .offer-grid { grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); } }
+@media (max-width: 400px) { .promo-bar { gap: 6px; font-size: 12.5px; padding: 8px 8px; } .pb-tag { font-size: 10px; padding: 3px 6px; } }

@@ -77,7 +77,7 @@ export default function Kasse() {
         </div>
 
         <div className="card" style={{ marginTop: 14 }}>
-          <div className="price-row"><span className="n" style={{ fontSize: 18 }}>Dein Sternenbuch{promo && <small className="promo-mini">{PROMO.label}</small>}</span><span>{promo && <s className="was">{euro(PROMO.ref)}</s>}{euro(book)}</span></div>
+          <div className="price-row"><span className="n" style={{ fontSize: 18 }}>Dein Sternenbuch{promo && <small className="promo-mini">{PROMO.label}</small>}</span><span>{euro(book)}</span></div>
           {s.partner && <div className="price-row"><span>Partner-Kapitel</span><span>{euro(OFFER.partner.amount)}</span></div>}
           {gift && <div className="price-row"><span>Zweites Sternenbuch (Geschenk)</span><span>{euro(OFFER.gift.amount)}</span></div>}
           <div className="total"><span>Gesamt (inkl. MwSt.)</span><b>{euro(total)}</b></div>
