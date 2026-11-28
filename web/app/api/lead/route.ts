@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
     leadId = data?.id ?? null;
   }
 
-  const offerUrl = `${siteUrl()}/angebot`;
+  const offerUrl = `${siteUrl()}/ergebnis`;
   await brevoSend(body.email, birth.firstName, `${birth.firstName}, dein Sternenprofil ist da ✦`,
     miniProfileEmail(birth.firstName, pv.sun, pv.moon, pv.asc, offerUrl));
   if (newsletter) {

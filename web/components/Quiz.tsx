@@ -1,30 +1,31 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SIGNS, preview, sunSignFromDate, type Sign } from "@/lib/astro";
-import { ASC_LINE, CONCERNS, MOON_LINE, SIGN_GLYPH, SUN_TRAITS } from "@/lib/content";
+import { skyChart, PLANET_NAME } from "@/lib/chart";
+import { CONCERNS, SUN_TRAITS } from "@/lib/content";
+import { ELEMENT, IN_SIGN } from "@/lib/teasers";
 import { loadQuiz, saveQuiz, type Place, type QuizState } from "@/lib/store";
 import { track } from "@/components/CookieBanner";
+import { BookCover, SignIcon, Wheel } from "@/components/Sky";
+import { DateFields, PlaceField, TimeWheel } from "@/components/Fields";
 
-const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-const YEARS = Array.from({ length: 2010 - 1935 + 1 }, (_, i) => 2010 - i);
-const STEPS = ["sign", "date", "time", "place", "preview", "concern", "name", "calc", "email"] as const;
+const STEPS = ["sign", "date", "time", "place", "reveal", "concern", "relation", "name", "calc", "email"] as const;
 type Step = (typeof STEPS)[number];
 const DATE_RANGES: Record<Sign, string> = {
   Widder: "21.3.–20.4.", Stier: "21.4.–20.5.", Zwillinge: "21.5.–21.6.", Krebs: "22.6.–22.7.", Löwe: "23.7.–23.8.",
   Jungfrau: "24.8.–23.9.", Waage: "24.9.–23.10.", Skorpion: "24.10.–22.11.", Schütze: "23.11.–21.12.",
   Steinbock: "22.12.–20.1.", Wassermann: "21.1.–19.2.", Fische: "20.2.–20.3.",
 };
+const RELATIONS = [
+  { key: "paar", label: "In einer Beziehung", hint: "verheiratet oder vergeben" },
+  { key: "single", label: "Single", hint: "offen für die Liebe, oder auch nicht" },
+  { key: "getrennt", label: "Getrennt oder geschieden", hint: "ein Kapitel, das noch nachwirkt" },
+  { key: "kompliziert", label: "Es ist kompliziert", hint: "ein Mensch, der mich beschäftigt" },
+] as const;
 
-function Lena({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="lena">
-      <div className="avatar" aria-hidden>L</div>
-      <div className="bubble">{children}</div>
-    </div>
-  );
-}
+const Back = () => <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M10 3 5 8l5 5" /></svg>;
 
 export default function Quiz({ giftCode }: { giftCode?: string }) {
   const router = useRouter();
@@ -54,35 +55,31 @@ export default function Quiz({ giftCode }: { giftCode?: string }) {
   return (
     <div className="shell">
       <div className="topbar">
-        <button className="back" onClick={back} disabled={idx === 0 || step === "calc"} aria-label="Zurück">‹</button>
-        <div className="brand"><span>✦</span> Lenas Sternenbuch <span>✦</span></div>
-        <div style={{ width: 32 }} />
+        <button className="back" onClick={back} disabled={idx === 0 || step === "calc"} aria-label="Zurück"><Back /></button>
+        <div className="mark" translate="no">Lenas Sternenbuch</div>
+        <div style={{ width: 34 }} />
       </div>
-      <div className="progress" style={{ gridTemplateColumns: `repeat(${STEPS.length}, 1fr)` }}>
-        {STEPS.map((x, i) => <i key={x} className={i <= idx ? "on" : ""} />)}
-      </div>
+      <div className="progress" aria-hidden>{STEPS.map((x, i) => <i key={x} className={i <= idx ? "on" : ""} />)}</div>
 
       {step === "sign" && <SignStep s={s} onPick={(sign) => { set({ sign }); next(); }} />}
       {step === "date" && <DateStep s={s} set={set} next={next} />}
       {step === "time" && <TimeStep s={s} set={set} next={next} />}
       {step === "place" && <PlaceStep s={s} set={set} next={next} />}
-      {step === "preview" && <PreviewStep s={s} next={next} />}
+      {step === "reveal" && <RevealStep s={s} next={next} />}
       {step === "concern" && (
-        <div className="step">
-          <h1 className="q">Was beschäftigt dich gerade am meisten?</h1>
-          <p className="sub">Dein Buch geht darauf besonders ein.</p>
-          <div className="options">
-            {CONCERNS.map((c) => (
-              <button key={c.key} className={`option ${s.concern === c.key ? "sel" : ""}`} onClick={() => { set({ concern: c.key }); next(); }}>
-                {c.label}<small>{c.hint}</small>
-              </button>
-            ))}
-          </div>
-        </div>
+        <Choice title="Was beschäftigt dich gerade am meisten?" sub="Diesem Thema widme ich in deinem Buch ein eigenes Kapitel."
+          items={CONCERNS.map((c, i) => ({ key: c.key, label: c.label, hint: c.hint, ic: ["♡", "⌂", "↗", "◯"][i] }))}
+          value={s.concern} onPick={(k) => { set({ concern: k as QuizState["concern"] }); next(); }} />
+      )}
+      {step === "relation" && (
+        <Choice title="Wie sieht dein Liebesleben gerade aus?" sub="So kann ich deine Venus und dein siebtes Haus passend zu deinem Leben deuten."
+          items={RELATIONS.map((r) => ({ key: r.key, label: r.label, hint: r.hint }))}
+          value={s.relation} onPick={(k) => { set({ relation: k as QuizState["relation"] }); next(); }} />
       )}
       {step === "name" && <NameStep s={s} set={set} next={next} />}
       {step === "calc" && <CalcStep s={s} next={next} />}
-      {step === "email" && <EmailStep s={s} set={set} giftCode={giftCode} onDone={() => router.push(giftCode ? `/angebot?gift=${encodeURIComponent(giftCode)}` : "/angebot")} />}
+      {step === "email" && <EmailStep s={s} set={set} giftCode={giftCode}
+        onDone={() => router.push(giftCode ? `/ergebnis?gift=${encodeURIComponent(giftCode)}` : "/ergebnis")} />}
     </div>
   );
 }
@@ -90,13 +87,12 @@ export default function Quiz({ giftCode }: { giftCode?: string }) {
 function SignStep({ s, onPick }: { s: QuizState; onPick: (sign: string) => void }) {
   return (
     <div className="step">
-      <Lena>Hallo, ich bin Lena. Lass uns gemeinsam dein persönliches Sternenbuch schreiben. Es dauert nur zwei Minuten.</Lena>
       <h1 className="q">Was ist dein Sternzeichen?</h1>
-      <p className="sub">Wähle dein Sonnenzeichen.</p>
+      <p className="sub">In zwei Minuten berechne ich deinen Geburtshimmel und zeige dir, was er über dich verrät.</p>
       <div className="grid">
         {SIGNS.map((g) => (
           <button key={g} className={`tile ${s.sign === g ? "sel" : ""}`} onClick={() => onPick(g)}>
-            <span className="g">{SIGN_GLYPH[g]}{"︎"}</span>{g}<small>{DATE_RANGES[g]}</small>
+            <SignIcon sign={g} size={30} />{g}<small>{DATE_RANGES[g]}</small>
           </button>
         ))}
       </div>
@@ -105,125 +101,110 @@ function SignStep({ s, onPick }: { s: QuizState; onPick: (sign: string) => void 
 }
 
 function DateStep({ s, set, next }: { s: QuizState; set: (p: Partial<QuizState>) => void; next: () => void }) {
-  const [y0, m0, d0] = (s.date || "--").split("-");
-  const [y, setY] = useState(y0 || ""); const [m, setM] = useState(m0 || ""); const [d, setD] = useState(d0 || "");
-  const days = y && m ? new Date(Number(y), Number(m), 0).getDate() : 31;
-  const ok = y && m && d && Number(d) <= days;
-  const date = ok ? `${y}-${m}-${d}` : null;
+  const [date, setDate] = useState<string | null>(s.date ?? null);
   const realSign = date ? sunSignFromDate(date) : null;
   return (
     <div className="step">
       <h1 className="q">Wann bist du geboren?</h1>
-      <p className="sub">Jeder Tag trägt eine eigene Himmelssignatur.</p>
-      <div className="selects">
-        <select value={d} onChange={(e) => setD(e.target.value)} aria-label="Tag">
-          <option value="">Tag</option>
-          {Array.from({ length: days }, (_, i) => String(i + 1).padStart(2, "0")).map((v) => <option key={v} value={v}>{Number(v)}</option>)}
-        </select>
-        <select value={m} onChange={(e) => setM(e.target.value)} aria-label="Monat">
-          <option value="">Monat</option>
-          {MONTHS.map((n, i) => <option key={n} value={String(i + 1).padStart(2, "0")}>{n}</option>)}
-        </select>
-        <select value={y} onChange={(e) => setY(e.target.value)} aria-label="Jahr">
-          <option value="">Jahr</option>
-          {YEARS.map((v) => <option key={v} value={String(v)}>{v}</option>)}
-        </select>
-      </div>
+      <p className="sub">An jedem Tag stehen die Planeten anders. Dein Geburtstag ist der Schlüssel zu deinem Himmel.</p>
+      <DateFields value={s.date} onChange={setDate} />
       {realSign && s.sign && realSign !== s.sign && (
-        <p className="note">Kleiner Hinweis: An diesem Tag stand die Sonne im Zeichen {realSign}. Das ist bei Geburtstagen an der Grenze zweier Zeichen häufig.</p>
+        <p className="note">An diesem Tag stand die Sonne im Zeichen {realSign}. Das ist bei Geburtstagen an der Grenze zweier Zeichen häufig, ich rechne mit dem genauen Stand.</p>
       )}
       <div className="spacer" />
-      <button className="cta" disabled={!ok} onClick={() => { set({ date: date!, preview: undefined }); next(); }}>Weiter</button>
+      <button className="cta" disabled={!date} onClick={() => { set({ date: date!, preview: undefined }); next(); }}>Weiter</button>
     </div>
   );
 }
 
 function TimeStep({ s, set, next }: { s: QuizState; set: (p: Partial<QuizState>) => void; next: () => void }) {
-  const [h0, mi0] = (s.time || ":").split(":");
-  const [h, setH] = useState(h0 || ""); const [mi, setMi] = useState(mi0 || "");
+  const [time, setTime] = useState<string>(s.time || "12:00");
+  const [touched, setTouched] = useState(!!s.time);
+  const [sheet, setSheet] = useState(false);
   return (
     <div className="step">
       <h1 className="q">Um wie viel Uhr bist du geboren?</h1>
-      <p className="sub">Die Uhrzeit bestimmt deinen Aszendenten und deine zwölf Häuser. Sie steht oft in der Geburtsurkunde.</p>
-      <div className="selects two">
-        <select value={h} onChange={(e) => setH(e.target.value)} aria-label="Stunde">
-          <option value="">Stunde</option>
-          {Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0")).map((v) => <option key={v} value={v}>{v} Uhr</option>)}
-        </select>
-        <select value={mi} onChange={(e) => setMi(e.target.value)} aria-label="Minute">
-          <option value="">Minute</option>
-          {Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0")).map((v) => <option key={v} value={v}>{v}</option>)}
-        </select>
+      <p className="sub">Die Uhrzeit bestimmt deinen Aszendenten und deine zwölf Häuser. Ohne sie fehlt deinem Buch ein ganzer Teil.</p>
+      <div onPointerDown={() => setTouched(true)} onKeyDown={() => setTouched(true)} onWheel={() => setTouched(true)}>
+        <TimeWheel value={time} onChange={setTime} />
       </div>
+      <p className="time-unset">{touched ? `Geboren um ${time} Uhr` : "Scrolle zu deiner Geburtszeit"}</p>
       <div className="spacer" />
-      <button className="cta" disabled={!h || !mi} onClick={() => { set({ time: `${h}:${mi}`, preview: undefined }); next(); }}>Weiter</button>
-      <button className="link" onClick={() => { set({ time: null, preview: undefined }); next(); }}>Ich kenne meine Geburtszeit nicht</button>
+      <button className="cta" disabled={!touched} onClick={() => { set({ time, timeLater: false, preview: undefined }); next(); }}>Weiter</button>
+      <button className="ghost" onClick={() => setSheet(true)}>Ich kenne meine Geburtszeit nicht</button>
+      {sheet && (
+        <div className="sheet-bg" onClick={() => setSheet(false)}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t" onClick={(e) => e.stopPropagation()}>
+            <h2 id="sheet-t">Mit Uhrzeit wird dein Buch viel genauer</h2>
+            <p>Ohne Geburtszeit kann ich drei wichtige Teile deines Himmels nicht berechnen:</p>
+            <ul>
+              <li>deinen Aszendenten, also wie andere dich wahrnehmen</li>
+              <li>deine zwölf Häuser: Liebe, Familie, Beruf, Berufung</li>
+              <li>etwa 15 Seiten deines Buches</li>
+            </ul>
+            <p>Die Uhrzeit steht in deiner Geburtsurkunde oder im Familienstammbuch. Oft weiß sie auch deine Mutter oder ein Geschwister.</p>
+            <button className="cta" onClick={() => setSheet(false)}>Ich trage die Uhrzeit ein</button>
+            <button className="ghost" onClick={() => { set({ time: null, timeLater: true, preview: undefined }); setSheet(false); next(); }}>Ohne Uhrzeit weiter</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 function PlaceStep({ s, set, next }: { s: QuizState; set: (p: Partial<QuizState>) => void; next: () => void }) {
-  const [q, setQ] = useState(s.place ? s.place.name : "");
-  const [list, setList] = useState<Place[]>([]);
   const [picked, setPicked] = useState<Place | undefined>(s.place);
-  const t = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    if (picked && q === picked.name) return;
-    if (t.current) clearTimeout(t.current);
-    if (q.trim().length < 2) { setList([]); return; }
-    t.current = setTimeout(async () => {
-      const r = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`).catch(() => null);
-      if (r?.ok) setList(await r.json());
-    }, 250);
-  }, [q, picked]);
   return (
     <div className="step">
       <h1 className="q">Wo bist du geboren?</h1>
-      <p className="sub">Der Ort bestimmt, wie der Himmel über dir stand.</p>
-      <label className="lbl" htmlFor="place">Geburtsort</label>
-      <input id="place" type="text" autoComplete="off" placeholder="z. B. Nürnberg" value={q}
-        onChange={(e) => { setQ(e.target.value); setPicked(undefined); }} />
-      {list.length > 0 && !picked && (
-        <div className="suggest">
-          {list.map((p) => (
-            <button key={`${p.lat},${p.lon}`} onClick={() => { setPicked(p); setQ(p.name); setList([]); }}>
-              {p.name}<small>{[p.admin1, p.country].filter(Boolean).join(", ")}</small>
-            </button>
-          ))}
-        </div>
-      )}
+      <p className="sub">Über jedem Ort stand ein anderer Himmel. So berechne ich die genaue Lage deiner Planeten.</p>
+      <label className="field-lbl" htmlFor="place">Geburtsort</label>
+      <PlaceField value={s.place} onPick={setPicked} />
       <div className="spacer" />
       <button className="cta" disabled={!picked} onClick={() => { set({ place: picked, preview: undefined }); next(); }}>Weiter</button>
     </div>
   );
 }
 
-function PreviewStep({ s, next }: { s: QuizState; next: () => void }) {
-  const pv = useMemo(() => s.date && s.place
-    ? preview({ date: s.date, time: s.time ?? null, lat: s.place.lat, lon: s.place.lon }) : null, [s.date, s.time, s.place]);
+function RevealStep({ s, next }: { s: QuizState; next: () => void }) {
+  const pv = useMemo(() => s.date && s.place ? preview({ date: s.date, time: s.time ?? null, lat: s.place.lat, lon: s.place.lon }) : null, [s.date, s.time, s.place]);
   if (!pv) return null;
+  const [a, b] = SUN_TRAITS[pv.sun];
+  return (
+    <div className="step reveal">
+      <div className="orbit-wrap" aria-hidden>
+        <div className="planet"><i /></div><div className="planet p2"><i /></div>
+        <SignIcon sign={pv.sun} size={84} className="big" />
+      </div>
+      <h1 className="q center">Sonne {IN_SIGN[pv.sun]}</h1>
+      <div className="facts">
+        <div><span>Element</span><b>{ELEMENT[pv.sun]}</b></div>
+        <div><span>Mond</span><b>{pv.moon}</b></div>
+        <div><span>Aszendent</span><b>{pv.asc ?? "ohne Geburtszeit unbekannt"}</b></div>
+        <div><span>Dein Wesen</span><b>{a}. {b}.</b></div>
+      </div>
+      <p className="rarity">{pv.asc
+        ? `Nur einer von 1.728 Menschen teilt deine Kombination aus Sonne, Mond und Aszendent.`
+        : `Nur einer von 144 Menschen teilt deine Kombination aus Sonne und Mond.`}</p>
+      <div className="spacer" />
+      <button className="cta" onClick={next}>Weiter</button>
+    </div>
+  );
+}
+
+function Choice({ title, sub, items, value, onPick }: { title: string; sub: string; items: { key: string; label: string; hint: string; ic?: string }[]; value?: string; onPick: (k: string) => void }) {
   return (
     <div className="step">
-      <h1 className="q">Dein Himmel zeigt sich</h1>
-      <p className="sub">Berechnet aus den echten Planetenständen deiner Geburt.</p>
-      <div className="card">
-        <div className="big3">
-          <div><div className="g">☉{"︎"}</div><div className="k">Sonne</div><div className="v">{pv.sun}</div></div>
-          <div><div className="g">☽{"︎"}</div><div className="k">Mond</div><div className="v">{pv.moon}</div></div>
-          <div><div className="g">↑</div><div className="k">Aszendent</div><div className="v">{pv.asc ?? "–"}</div></div>
-        </div>
-        <ul className="traits">
-          {SUN_TRAITS[pv.sun].map((t) => <li key={t}>{t}</li>)}
-          <li>{MOON_LINE[pv.moon]}</li>
-          {pv.asc && <li>{ASC_LINE[pv.asc]}</li>}
-        </ul>
-        <p className="rare">{pv.asc
-          ? "Nur etwa jeder 1.700. Mensch teilt Sonne, Mond und Aszendent mit dir."
-          : "Nur etwa jeder 144. Mensch teilt Sonne und Mond mit dir."}</p>
+      <h1 className="q">{title}</h1>
+      <p className="sub">{sub}</p>
+      <div className="options">
+        {items.map((c) => (
+          <button key={c.key} className={`option ${value === c.key ? "sel" : ""}`} onClick={() => onPick(c.key)}>
+            {c.ic && <span className="ic" aria-hidden>{c.ic}</span>}
+            <span>{c.label}<small>{c.hint}</small></span>
+          </button>
+        ))}
       </div>
-      {!pv.asc && <p className="note">Ohne Geburtszeit berechne ich dein Buch ohne Aszendent und Häuser. Alles andere bleibt genau.</p>}
-      <div className="spacer" />
-      <button className="cta" onClick={next}>Das bin ich. Weiter</button>
     </div>
   );
 }
@@ -231,12 +212,14 @@ function PreviewStep({ s, next }: { s: QuizState; next: () => void }) {
 function NameStep({ s, set, next }: { s: QuizState; set: (p: Partial<QuizState>) => void; next: () => void }) {
   const [n, setN] = useState(s.firstName || "");
   const ok = /^[\p{L}\p{M}' .-]{1,40}$/u.test(n.trim());
+  const pv = s.date && s.place ? preview({ date: s.date, time: s.time ?? null, lat: s.place.lat, lon: s.place.lon }) : null;
   return (
     <div className="step">
-      <h1 className="q">Wie heißt du?</h1>
-      <p className="sub">Dein Vorname steht auf dem Titel deines Buches.</p>
-      <label className="lbl" htmlFor="fn">Vorname</label>
-      <input id="fn" type="text" autoComplete="given-name" value={n} maxLength={40} onChange={(e) => setN(e.target.value)} />
+      <h1 className="q">Für wen schreibe ich dieses Buch?</h1>
+      <p className="sub">Dein Vorname steht auf dem Umschlag und begleitet dich durch jedes Kapitel.</p>
+      <div style={{ margin: "0 0 26px" }}><BookCover name={n.trim() || undefined} sun={pv?.sun} moon={pv?.moon} width={150} /></div>
+      <label className="field-lbl" htmlFor="fn">Vorname</label>
+      <input id="fn" type="text" autoComplete="given-name" value={n} maxLength={40} placeholder="Dein Vorname" onChange={(e) => setN(e.target.value)} />
       <div className="spacer" />
       <button className="cta" disabled={!ok} onClick={() => { set({ firstName: n.trim() }); next(); }}>Weiter</button>
     </div>
@@ -244,29 +227,27 @@ function NameStep({ s, set, next }: { s: QuizState; set: (p: Partial<QuizState>)
 }
 
 function CalcStep({ s, next }: { s: QuizState; next: () => void }) {
-  const pv = s.date && s.place ? preview({ date: s.date, time: s.time ?? null, lat: s.place.lat, lon: s.place.lon }) : null;
-  const deg = (x: number) => `${Math.floor(x % 30)}°`;
-  const lines = pv ? [
-    ["Sonne", `${deg(pv.sunDeg)} ${pv.sun}`],
-    ["Mond", `${deg(pv.moonDeg)} ${pv.moon}`],
-    ...(pv.ascDeg !== null ? [["Aszendent", `${deg(pv.ascDeg)} ${pv.asc}`]] : []),
-    ["Planeten", "10 von 10"],
-    ["Aspekte", "berechnet"],
-    ["Dein Buch", "ca. 70 Seiten"],
-  ] : [];
+  const chart = useMemo(() => s.date && s.place ? skyChart({ date: s.date, time: s.time ?? null, lat: s.place.lat, lon: s.place.lon }) : null, [s.date, s.time, s.place]);
   const [n, setN] = useState(0);
+  const total = chart ? chart.planets.length : 0;
   useEffect(() => {
-    if (n >= lines.length) { const t = setTimeout(next, 900); return () => clearTimeout(t); }
-    const t = setTimeout(() => setN((x) => x + 1), 650);
+    if (n > total + 2) { const t = setTimeout(next, 700); return () => clearTimeout(t); }
+    const t = setTimeout(() => setN((x) => x + 1), n === 0 ? 500 : 520);
     return () => clearTimeout(t);
-  }, [n, lines.length, next]);
+  }, [n, total, next]);
+  if (!chart) return null;
+  const cur = chart.planets[Math.min(n, total) - 1];
+  const line = n === 0 ? <>Ich lese den Himmel über {s.place?.name} …</>
+    : n <= total ? <>{PLANET_NAME[cur.key]} <b>{cur.deg}° {cur.sign}</b></>
+    : n === total + 1 ? <>Ich verbinde die Aspekte zwischen deinen Planeten …</>
+    : <>Dein Himmel ist berechnet. <b>Etwa 70 Seiten</b> warten auf dich.</>;
   return (
     <div className="step calc">
-      <h1 className="q">{s.firstName}, ich berechne deinen Himmel …</h1>
-      <div className="orbit" aria-hidden />
-      <ul className="calc-lines">
-        {lines.slice(0, n).map(([k, v]) => <li key={k}>{k}<b>{v}</b></li>)}
-      </ul>
+      <h1 className="q center">{s.firstName}, ich berechne deinen Himmel</h1>
+      <p className="sub center">Mit den exakten Planetenständen vom Moment deiner Geburt.</p>
+      <Wheel chart={chart} size={290} reveal={n} />
+      <p className="calc-line" aria-live="polite">{line}</p>
+      <div className="bar"><i style={{ width: `${Math.min(100, (n / (total + 2)) * 100)}%` }} /></div>
     </div>
   );
 }
@@ -282,7 +263,7 @@ function EmailStep({ s, set, giftCode, onDone }: { s: QuizState; set: (p: Partia
     const r = await fetch("/api/lead", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ firstName: s.firstName, date: s.date, time: s.time ?? null, place: s.place, concern: s.concern,
         email, newsletter: nl, utm: s.utm, gift: giftCode ?? null }) }).catch(() => null);
-    if (!r || !r.ok) { setErr("Das hat leider nicht geklappt. Bitte prüfe deine E-Mail-Adresse."); setBusy(false); return; }
+    if (!r || !r.ok) { setErr("Diese E-Mail-Adresse konnte nicht gespeichert werden. Bitte prüfe die Schreibweise."); setBusy(false); return; }
     const j = await r.json();
     set({ email, newsletter: nl, leadId: j.leadId ?? undefined });
     track("Lead");
@@ -290,18 +271,18 @@ function EmailStep({ s, set, giftCode, onDone }: { s: QuizState; set: (p: Partia
   }
   return (
     <div className="step">
-      <Lena>Dein Sternenprofil ist fertig, {s.firstName}. Wohin darf ich es dir schicken?</Lena>
-      <h1 className="q">Deine E-Mail-Adresse</h1>
-      <p className="sub">Du bekommst sofort deine Sonne, deinen Mond und deinen Aszendenten.</p>
-      <input type="email" autoComplete="email" inputMode="email" placeholder="name@beispiel.de" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <h1 className="q">Dein Sternenprofil ist fertig, {s.firstName}</h1>
+      <p className="sub">Wohin darf ich es dir schicken? Du siehst dein Ergebnis sofort und bekommst es zusätzlich per E-Mail, damit es nicht verloren geht.</p>
+      <label className="field-lbl" htmlFor="em">E-Mail-Adresse</label>
+      <input id="em" type="email" autoComplete="email" inputMode="email" placeholder="name@beispiel.de" value={email} onChange={(e) => setEmail(e.target.value)} />
       <label className="check">
         <input type="checkbox" checked={nl} onChange={(e) => setNl(e.target.checked)} />
-        <span>Ja, ich möchte Lenas wöchentliche Sternenpost mit persönlichen Impulsen und Angeboten per E-Mail erhalten. Abmeldung jederzeit möglich.</span>
+        <span>Ich möchte Lenas Sternenpost mit Impulsen zu meinen Sternen und Angeboten per E-Mail bekommen. Abmeldung jederzeit.</span>
       </label>
-      {err && <p className="note" style={{ color: "#ffb3a0" }}>{err}</p>}
+      {err && <p className="note" style={{ color: "#F2A99A" }}>{err}</p>}
       <div className="spacer" />
       <button className="cta" disabled={!ok || busy} onClick={submit}>{busy ? "Einen Moment …" : "Mein Ergebnis ansehen"}</button>
-      <p className="note">Deine Daten verwenden wir nur für dein Sternenprofil und dein Sternenbuch{nl ? " sowie für die Sternenpost, die du per E-Mail noch bestätigst" : ""}. Mehr in der <a href="/datenschutz" target="_blank">Datenschutzerklärung</a>.</p>
+      <p className="note c">Kein Spam. Deine Daten nutze ich nur für dein Sternenprofil{nl ? " und die Sternenpost, die du per E-Mail noch bestätigst" : ""}. <a href="/datenschutz" target="_blank">Datenschutz</a></p>
     </div>
   );
 }

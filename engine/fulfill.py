@@ -76,8 +76,7 @@ def delivery_html(name: str, url: str, gift_url: str | None) -> str:
 Du findest es im Anhang und hier zum Herunterladen (der Link ist 30 Tage gültig):</p>{btn}
 <p>Mein Tipp: Lies zuerst die Kapitel über Sonne, Mond und Aszendent. Und nimm dir für dein Herzensthema einen ruhigen Abend.</p>
 {gift}<p>Wenn du Fragen hast, antworte einfach auf diese E-Mail.</p><p>Von Herzen,<br>Lena</p></td></tr>
-<tr><td style="padding:16px 30px 24px;color:#8B8170;font-size:12px;font-family:Arial,sans-serif">Lena ist eine KI-Figur.
-Astrologie dient der Selbstreflexion und Unterhaltung.</td></tr></table></td></tr></table></body></html>"""
+<tr><td style="padding:16px 30px 24px;color:#8B8170;font-size:12px;font-family:Arial,sans-serif">Astrologie dient der Selbstreflexion und Unterhaltung.</td></tr></table></td></tr></table></body></html>"""
 
 
 def brevo_send(to: str, name: str, subject: str, html_body: str, attachment: Path | None = None):

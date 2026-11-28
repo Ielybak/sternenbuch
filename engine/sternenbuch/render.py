@@ -215,8 +215,8 @@ def build_html(chart: Chart, first_name: str, chapters: dict[str, str], year: in
                   for i, s in enumerate(specs))
     parts.append(f'<section class="chapter toc"><h2>Inhalt</h2><ol>{toc}</ol>'
                  f'<p class="note" style="margin-top:12mm">Dieses Buch wurde für {html.escape(first_name)} auf Grundlage '
-                 f'der exakten Planetenstände zum Zeitpunkt der Geburt berechnet. Lena ist eine KI-Figur: die Texte '
-                 f'werden mit künstlicher Intelligenz aus deinem Horoskop geschrieben. Astrologie dient der '
+                 f'der exakten Planetenstände zum Zeitpunkt der Geburt berechnet und mit Unterstützung künstlicher '
+                 f'Intelligenz geschrieben. Astrologie dient der '
                  f'Selbstreflexion und Unterhaltung und ersetzt keine ärztliche, psychologische, rechtliche oder '
                  f'finanzielle Beratung.</p></section>')
 

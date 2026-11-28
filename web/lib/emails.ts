@@ -5,7 +5,7 @@ const wrap = (inner: string) => `<!doctype html><html lang="de"><body style="mar
 <tr><td style="background:#0E1230;padding:22px;text-align:center;color:#E2C56B;font-size:22px;letter-spacing:.04em">✦ Lenas Sternenbuch ✦</td></tr>
 <tr><td style="padding:28px 30px;color:#1B2140;font-size:16px;line-height:1.6">${inner}</td></tr>
 <tr><td style="padding:16px 30px 24px;color:#8B8170;font-size:12px;font-family:Arial,sans-serif;line-height:1.5">
-Lena ist eine KI-Figur. Astrologie dient der Selbstreflexion und Unterhaltung.<br>Impressum und Datenschutz findest du auf unserer Website.</td></tr>
+Astrologie dient der Selbstreflexion und Unterhaltung.<br>Impressum und Datenschutz findest du auf unserer Website.</td></tr>
 </table></td></tr></table></body></html>`;
 
 const button = (href: string, label: string) =>

@@ -11,6 +11,8 @@ export interface QuizState {
   place?: Place;
   preview?: Preview;
   concern?: ConcernKey;
+  relation?: "paar" | "single" | "getrennt" | "kompliziert";
+  timeLater?: boolean;   // « je cherche l'heure » : relance par e-mail
   firstName?: string;
   email?: string;
   newsletter?: boolean;

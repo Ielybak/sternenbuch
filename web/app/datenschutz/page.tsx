@@ -1,13 +1,13 @@
-import Legal, { TODO } from "@/components/Legal";
+import Legal from "@/components/Legal";
+import Owner from "@/components/Owner";
 
 export const metadata = { title: "Datenschutz · Lenas Sternenbuch" };
 
 export default function Page() {
   return (
     <Legal title="Datenschutzerklärung">
-      <p><TODO>Entwurf, vor dem Start rechtlich prüfen lassen.</TODO></p>
       <h2>1. Verantwortlicher</h2>
-      <p><TODO>[Name, Anschrift, E-Mail]</TODO></p>
+      <p><Owner /></p>
       <h2>2. Welche Daten wir verarbeiten und warum</h2>
       <p><b>Fragebogen:</b> Vorname, Geburtsdatum, Geburtszeit, Geburtsort und dein Herzensthema, um dein Horoskop zu berechnen und dein Sternenbuch zu erstellen (Art. 6 Abs. 1 lit. b DSGVO). <b>E-Mail-Adresse:</b> um dir dein Sternenprofil und dein Buch zu senden (Art. 6 Abs. 1 lit. b DSGVO). <b>Sternenpost (Newsletter):</b> nur mit deiner Einwilligung und nach Bestätigung per E-Mail (Double-Opt-in, Art. 6 Abs. 1 lit. a DSGVO). Du kannst dich jederzeit abmelden.</p>
       <h2>3. Dienstleister</h2>
@@ -16,7 +16,7 @@ export default function Page() {
         <li>Supabase Inc. (Datenbank und Speicherung der PDF-Dateien)</li>
         <li>Stripe Payments Europe Ltd. und Link (Zahlungsabwicklung, bei Managed Payments als Verkäufer der Zahlung)</li>
         <li>Sendinblue GmbH / Brevo (E-Mail-Versand)</li>
-        <li>Anthropic PBC (KI-Texterstellung aus deinen Horoskopdaten; dabei werden Vorname und Horoskop übermittelt, keine E-Mail-Adresse)</li>
+        <li>Anthropic PBC (Texterstellung aus deinen Horoskopdaten; übermittelt werden Vorname und Horoskop, keine E-Mail-Adresse)</li>
         <li>GitHub Inc. (automatische Erstellung des PDF)</li>
         <li>Open-Meteo (Ortssuche; es wird nur der eingegebene Ortsname übermittelt)</li>
       </ul>
