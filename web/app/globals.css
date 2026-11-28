@@ -452,9 +452,7 @@ details.faq p { color: var(--muted); font-size: 14.5px; line-height: 1.6; margin
 body { background: var(--bg); }
 .skybg.bg-j { background: #11252B; }
 .bg-art { position: absolute; inset: 0; background-repeat: no-repeat; }
-.bg-art.mob { background-image: url("/art/bg-m-top.jpg"), url("/art/bg-m-bot.jpg"), url("/art/bg-m-mid.jpg");
-  background-size: 100% auto; background-position: center top, center bottom, center top; background-repeat: no-repeat, no-repeat, repeat-y; }
-.bg-art.desk { display: none; background-image: url("/art/bg-desktop.jpg"); background-size: cover; background-position: center; }
+.bg-art.desk { display: none; }
 @media (min-width: 820px) { .bg-art.mob { display: none; } .bg-art.desk { display: block; } }
 .bg-j .bg-star { opacity: .55; }
 .bg-veil { position: absolute; inset: 0; background: radial-gradient(62% 48% at 50% 52%, rgba(12, 32, 38, .55), rgba(12, 32, 38, 0) 72%); }
@@ -561,7 +559,7 @@ select, input[type="text"], input[type="email"] { background-color: var(--panel)
   .skybg.long .bg-art.mob { display: none; }
   .skybg.long .bg-veil { display: none; }
   .page-art { display: block; position: absolute; left: 0; right: 0; top: 0; height: calc(100vw * 1006 / 1080); z-index: 0; pointer-events: none;
-    background: url("/art/bg-m-top.jpg") center top / 100% auto no-repeat; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+  }
   .page { padding-left: 16px; padding-right: 16px; }
   .page .hero { margin-top: 26px; padding: 40px 18px 22px; border-radius: 150px 150px 22px 22px / 64px 64px 22px 22px; position: relative;
     background: linear-gradient(180deg, rgba(10, 33, 41, .92), rgba(8, 27, 33, .9)); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0, 0, 0, .4); }
@@ -576,3 +574,43 @@ select, input[type="text"], input[type="email"] { background-color: var(--panel)
   .wheel-hero .wheel { width: min(400px, 28vw); }
 }
 @media (min-width: 820px) and (max-height: 980px) { .sign-step { padding-top: 30px; } .sign-step .lena-arch { width: 118px; margin-bottom: 10px; } .sign-step p.sub { margin-bottom: 16px; } }
+
+/* =========================================================
+   Fond « Jardin de lune » (choix de Yanis le 28/11, option A) : bleu nuit, fleurs de lune, lucioles.
+   Panneaux en verre dépoli pour laisser voir le jardin.
+   ========================================================= */
+:root {
+  --bg: #0E1528;
+  --bg-2: #16213F;
+  --muted: #B3BCD6;
+  --line: rgba(222, 190, 120, .34);
+  --line-2: rgba(240, 236, 226, .14);
+  --panel: rgba(14, 22, 44, .62);
+  --glass: linear-gradient(180deg, rgba(12, 19, 40, .62), rgba(10, 16, 34, .7));
+}
+body { background: var(--bg); }
+.skybg.bg-j { background: #0E1528; }
+.bg-art.mob { background: url("/art/garden-m.jpg") center / cover no-repeat; }
+.bg-art.desk { background: url("/art/garden-d.jpg") center / cover no-repeat; }
+.bg-j .bg-star { opacity: .45; }
+.bg-veil { background: radial-gradient(70% 46% at 50% 54%, rgba(8, 12, 26, .45), rgba(8, 12, 26, 0) 78%); }
+@media (min-width: 820px) { .bg-veil { background: radial-gradient(42% 70% at 50% 50%, rgba(8, 12, 26, .5), rgba(8, 12, 26, 0) 85%); } }
+@media (max-width: 819px) {
+  .page-art { background: url("/art/garden-m.jpg") center top / 100% auto no-repeat; height: 120vw; -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
+}
+p.sub, .hero p, .block > p.lead { color: #C3CBE0; }
+
+.navpill { background: rgba(10, 16, 34, .66); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); }
+.step { background: var(--glass); backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); }
+@media (max-width: 819px) { .page .hero { background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); } }
+.tile, .option, select, input[type="text"], input[type="email"], .trio > div, .rcard, .recap, .benefit, .cmt, .addon.big, .tk-quote, .offer, .promise, .partner-form { background-color: rgba(18, 28, 56, .58); }
+.tile:hover, .tile.sel { background: linear-gradient(180deg, rgba(222, 190, 120, .22), rgba(18, 28, 56, .6) 70%); }
+.option:hover, .option.sel { background: linear-gradient(90deg, rgba(222, 190, 120, .18), rgba(18, 28, 56, .6) 60%); }
+.benefit.focus { background: linear-gradient(180deg, rgba(222, 190, 120, .16), rgba(18, 28, 56, .62) 60%); }
+.suggest, .sheet, .cookie { background: #141E3C; }
+.sheet-bg { background: rgba(5, 8, 20, .7); }
+.sticky, .banner { background: rgba(10, 16, 34, .94); }
+.orrery-wrap::before { box-shadow: inset 0 0 0 5px rgba(10, 16, 34, .55), inset 0 0 0 6px rgba(222, 190, 120, .22), 0 0 60px rgba(222, 190, 120, .1); background: radial-gradient(closest-side, rgba(10, 16, 34, .8), rgba(10, 16, 34, .35)); }
+.wheel-hero::before { background: radial-gradient(closest-side, rgba(10, 16, 34, .8) 70%, rgba(10, 16, 34, 0)); }
+.lena-arch { box-shadow: 0 0 0 1px rgba(222, 190, 120, .55), 0 0 0 5px rgba(10, 16, 34, .85), 0 0 0 6px rgba(222, 190, 120, .3), 0 18px 40px rgba(0, 0, 0, .5); }
+.footer { color: #A9B2CC; }

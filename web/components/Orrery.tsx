@@ -19,7 +19,7 @@ export default function Orrery({ sign, revealed, size = 280 }: { sign: Sign; rev
   return (
     <svg className={`orrery${revealed ? " done" : ""}`} viewBox="0 0 320 320" width={size} height={size} aria-hidden>
       <defs>
-        <radialGradient id="or-core" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#1E4A55" stopOpacity=".95" /><stop offset=".55" stopColor="#123540" stopOpacity=".8" /><stop offset="1" stopColor="#0F2329" stopOpacity="0" /></radialGradient>
+        <radialGradient id="or-core" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#26345F" stopOpacity=".95" /><stop offset=".55" stopColor="#162247" stopOpacity=".8" /><stop offset="1" stopColor="#0E1528" stopOpacity="0" /></radialGradient>
         <radialGradient id="or-sun" cx="35%" cy="35%" r="70%"><stop offset="0" stopColor="#FFF1C4" /><stop offset=".6" stopColor="#E3BF68" /><stop offset="1" stopColor="#A67E33" /></radialGradient>
         <radialGradient id="or-moon" cx="35%" cy="35%" r="70%"><stop offset="0" stopColor="#FFFFFF" /><stop offset="1" stopColor="#9DA6CF" /></radialGradient>
         <radialGradient id="or-venus" cx="35%" cy="35%" r="70%"><stop offset="0" stopColor="#FFD9E2" /><stop offset="1" stopColor="#C7778E" /></radialGradient>
