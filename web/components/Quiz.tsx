@@ -40,6 +40,8 @@ export default function Quiz({ giftCode }: { giftCode?: string }) {
     const utm: Record<string, string> = {};
     p.forEach((v, k) => { if (k.startsWith("utm_") || k === "ttclid" || k === "fbclid") utm[k] = v.slice(0, 120); });
     setS({ ...saved, utm: Object.keys(utm).length ? utm : saved.utm });
+    const st = p.get("step") as Step | null; // « Ändern » depuis la page résultat
+    if (st && (STEPS as readonly string[]).includes(st) && saved.date) setStep(st);
     setReady(true);
     track("ViewContent");
   }, []);
@@ -284,7 +286,7 @@ function CalcStep({ s, next }: { s: QuizState; next: () => void }) {
   const line = n === 0 ? <>Ich lese den Himmel über {s.place?.name} …</>
     : n <= total ? <>{PLANET_NAME[cur.key]} <b>{cur.deg}° {cur.sign}</b></>
     : n === total + 1 ? <>Ich verbinde die Aspekte zwischen deinen Planeten …</>
-    : <>Dein Himmel ist berechnet. <b>Etwa 70 Seiten</b> warten auf dich.</>;
+    : <>Dein Himmel ist berechnet. <b>Rund 60 Seiten</b> warten auf dich.</>;
   return (
     <div className="step calc">
       <h1 className="q center">{s.firstName}, ich berechne deinen Himmel</h1>

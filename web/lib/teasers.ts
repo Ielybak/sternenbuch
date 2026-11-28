@@ -59,7 +59,46 @@ function jupiterMonths(sunLon: number): number[] {
   return out;
 }
 
+// Nœud Nord : la mission de vie. [visible, flouté]
+const NODE: Record<Sign, [string, string]> = {
+  Widder: ["Dein Mondknoten im Widder zeigt, wohin deine Seele wachsen will: zu mehr Mut und zu deinen eigenen Wünschen. Viel zu lange hast du anderen den Vortritt gelassen, und dein Himmel sagt dir deutlich, dass", "jetzt deine Zeit beginnt. In deinem Buch zeige ich dir, woran du erkennst, dass du auf deinem Weg bist."],
+  Stier: ["Dein Mondknoten im Stier zeigt, wohin deine Seele wachsen will: zu Ruhe, Genuss und einem festen Boden unter den Füßen. Du kennst die Stürme des Lebens gut, und deine Aufgabe ist es nun,", "dir endlich Frieden zu erlauben. In deinem Buch zeige ich dir, was dir dabei hilft."],
+  Zwillinge: ["Dein Mondknoten in den Zwillingen zeigt, wohin deine Seele wachsen will: zu Neugier, Leichtigkeit und echten Gesprächen. Du musst nicht immer schon alles wissen, denn gerade", "im Fragen liegt deine Erfüllung. In deinem Buch zeige ich dir, welche Begegnungen dich weiterbringen."],
+  Krebs: ["Dein Mondknoten im Krebs zeigt, wohin deine Seele wachsen will: zu Geborgenheit und zu deinen eigenen Gefühlen. Du hast lange funktioniert und Verantwortung getragen, doch dein Himmel zeigt, dass", "dein Glück dort liegt, wo du weich sein darfst. In deinem Buch zeige ich dir, wie du dir dieses Zuhause schaffst."],
+  Löwe: ["Dein Mondknoten im Löwen zeigt, wohin deine Seele wachsen will: zu Freude, Kreativität und dem Mut, gesehen zu werden. Du hältst dich oft zurück und stellst die Gruppe über dich, doch", "dein Herz will strahlen. In deinem Buch zeige ich dir, wo dein Licht am meisten bewirkt."],
+  Jungfrau: ["Dein Mondknoten in der Jungfrau zeigt, wohin deine Seele wachsen will: zu einem geordneten, gesunden Alltag, der dich trägt. Du träumst viel und fühlst mit allen, und deine Aufgabe ist,", "diese Gabe in etwas Greifbares zu verwandeln. In deinem Buch zeige ich dir, wie das gelingt."],
+  Waage: ["Dein Mondknoten in der Waage zeigt, wohin deine Seele wachsen will: zu echter Partnerschaft auf Augenhöhe. Du hast vieles allein geschafft, vielleicht zu vieles, und dein Himmel zeigt, dass", "dein nächster Schritt über ein Miteinander führt. In deinem Buch zeige ich dir, welche Verbindungen dich stärken."],
+  Skorpion: ["Dein Mondknoten im Skorpion zeigt, wohin deine Seele wachsen will: zu Tiefe, Wandlung und dem Mut, Sicherheiten loszulassen. Du hältst gern fest, was vertraut ist, und doch", "wartet deine größte Kraft hinter einer Veränderung. In deinem Buch zeige ich dir, wann diese Zeit kommt."],
+  Schütze: ["Dein Mondknoten im Schützen zeigt, wohin deine Seele wachsen will: zu Sinn, Weite und Vertrauen in dein Bauchgefühl. Du denkst viel nach und wägst alles ab, doch", "deine Antworten findest du dort, wo du losgehst. In deinem Buch zeige ich dir, wohin dein Weg zeigt."],
+  Steinbock: ["Dein Mondknoten im Steinbock zeigt, wohin deine Seele wachsen will: zu eigenen Zielen und eigener Autorität. Du hast dich lange um andere gekümmert, und dein Himmel sagt dir, dass", "nun etwas aufgebaut werden will, das ganz dir gehört. In deinem Buch zeige ich dir, was das ist."],
+  Wassermann: ["Dein Mondknoten im Wassermann zeigt, wohin deine Seele wachsen will: zu Freiheit, Freundschaft und einem Weg, der nur dir gehört. Du hast lange nach Anerkennung gesucht, doch", "deine Erfüllung liegt darin, einfach du selbst zu sein. In deinem Buch zeige ich dir, wie das aussieht."],
+  Fische: ["Dein Mondknoten in den Fischen zeigt, wohin deine Seele wachsen will: zu Vertrauen, Hingabe und deiner inneren Stimme. Du willst alles richtig machen und kontrollierst viel, doch", "dein Frieden beginnt dort, wo du loslässt. In deinem Buch zeige ich dir, wie du dieser Stimme folgst."],
+};
+
 export interface Teaser { title: string; visible: string; hidden: string; }
+
+/** Bénéfices du livre, chacun ancré dans une vraie position du thème. */
+export interface Benefit { key: string; title: string; sub: string; chapter: string; visible: string; hidden: string; }
+
+export function benefits(chart: SkyChart, sunTrait: string): Benefit[] {
+  const p = (k: string) => chart.planets.find((x) => x.key === k)!;
+  const sun = p("sun"), moon = p("moon"), venus = p("venus"), saturn = p("saturn"), node = p("node");
+  const [, , year] = teasers(chart);
+  return [
+    { key: "ich", title: "Wer du wirklich bist", sub: `Deine Sonne auf ${sun.deg}° ${IN_SIGN[sun.sign]}`, chapter: "Sonne, Mond und Aszendent",
+      visible: `${sunTrait}: So erleben dich viele Menschen. Doch zusammen mit deinem Mond ${IN_SIGN[moon.sign]} zeigt dein Himmel eine zweite Seite, die`,
+      hidden: "nur wenige an dir kennen, und die erklärt, warum du dich manchmal selbst nicht ganz verstehst. In deinem Buch zeige ich dir, wie beide Seiten zusammengehören." },
+    { key: "liebe", title: "Wie du liebst und warum sich Muster wiederholen", sub: `Deine Venus ${IN_SIGN[venus.sign]}`, chapter: "Venus und dein Herzensthema",
+      visible: VENUS[venus.sign][0], hidden: VENUS[venus.sign][1] },
+    { key: "neuanfang", title: "Deine Lebensaufgabe", sub: `Dein Mondknoten ${IN_SIGN[node.sign]}`, chapter: "Dein Mondknoten",
+      visible: NODE[node.sign][0], hidden: NODE[node.sign][1] },
+    { key: "familie", title: "Deine größte Lektion und Stärke", sub: `Dein Saturn ${IN_SIGN[saturn.sign]}`, chapter: "Jupiter und Saturn",
+      visible: SATURN[saturn.sign][0], hidden: SATURN[saturn.sign][1] },
+    { key: "jahr", title: year.title === "Dein Jahr 2027" ? "Was 2027 für dich bereithält" : "Deine Glücksmonate 2027", sub: "Jupiter und deine Sonne", chapter: "Dein Jahr 2027, Monat für Monat",
+      visible: year.visible, hidden: year.hidden },
+  ];
+}
+
 
 export function teasers(chart: SkyChart): Teaser[] {
   const p = (k: string) => chart.planets.find((x) => x.key === k)!;

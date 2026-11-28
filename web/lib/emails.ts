@@ -22,7 +22,7 @@ export function miniProfileEmail(name: string, sun: string, moon: string, asc: s
 ${asc ? `<tr><td style="padding:10px;color:#8B8170">Aszendent</td><td style="padding:10px"><b>${asc}</b></td></tr>` : ""}
 </table>
 <p>Deine Sonne zeigt, wer du bist. Dein Mond zeigt, was du brauchst. ${asc ? "Und dein Aszendent, wie die Welt dich sieht. " : ""}Erst zusammen ergeben sie das ganze Bild.</p>
-<p>In deinem Sternenbuch schreibe ich auf etwa 70 Seiten auf, was dein Himmel über dich, deine Liebe und dein Jahr 2027 erzählt.</p>
+<p>In deinem Sternenbuch schreibe ich auf rund 60 Seiten auf, was dein Himmel über dich, deine Liebe und dein Jahr 2027 erzählt.</p>
 ${button(offerUrl, "Mein Sternenbuch ansehen")}
 <p>Von Herzen,<br>Lena</p>`);
 }
