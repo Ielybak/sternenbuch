@@ -13,6 +13,7 @@ from .chart import Chart, ELEMENTS
 from .plan import chapters_for
 from .glyphs import glyph, glyph_svg
 from .wheel import PLANET_GLYPHS, render_wheel, sign_glyph
+from .cover import COVER_CSS, cover_html, cover_svg
 
 ROOT = Path(__file__).resolve().parent.parent
 FONTS = ROOT / "fonts"
@@ -133,23 +134,6 @@ strong { font-weight: 600; }
 
 .full { page: full; page-break-before: always; height: 210mm; width: 148mm; position: relative; color: var(--cream);
         background-size: cover; overflow: hidden; }
-.cover { page-break-before: auto; }
-.cover .frame { position: absolute; top: 9mm; left: 9mm; right: 9mm; bottom: 9mm; border: 0.7pt solid rgba(226,197,107,0.7); }
-.cover .frame2 { position: absolute; top: 11mm; left: 11mm; right: 11mm; bottom: 11mm; border: 0.3pt solid rgba(226,197,107,0.45); }
-.cover .over { position: absolute; top: 30mm; width: 100%; text-align: center; font-family: 'Inter'; font-size: 7pt;
-               letter-spacing: 0.32em; text-transform: uppercase; color: var(--gold2); }
-.cover h1 { position: absolute; top: 40mm; width: 100%; text-align: center; margin: 0; font-family: 'Cormorant';
-            font-weight: 600; font-size: 38pt; line-height: 1.0; color: var(--gold2); }
-.cover .name { position: absolute; top: 118mm; width: 100%; text-align: center; font-family: 'Cormorant';
-               font-style: italic; font-size: 26pt; color: var(--cream); }
-.cover .big3 { position: absolute; top: 135mm; width: 100%; text-align: center; font-family: 'Inter'; font-size: 7.5pt;
-               letter-spacing: 0.12em; color: var(--cream); opacity: 0.85; }
-.cover .birth { position: absolute; top: 142mm; width: 100%; text-align: center; font-family: 'Inter'; font-size: 7pt;
-                letter-spacing: 0.08em; color: var(--cream); opacity: 0.6; }
-.cover .seal { position: absolute; top: 72mm; left: 54mm; width: 40mm; height: 40mm; }
-.cover .by { position: absolute; bottom: 20mm; width: 100%; text-align: center; font-family: 'Cormorant';
-             font-size: 12pt; color: var(--gold2); letter-spacing: 0.06em; }
-
 .opener .num { position: absolute; top: 44mm; width: 100%; text-align: center; font-family: 'Cormorant';
                font-size: 64pt; font-weight: 500; color: rgba(226,197,107,0.35); }
 .opener .glyph { position: absolute; top: 78mm; width: 100%; text-align: center; font-family: 'DejaVu Sans';
@@ -186,30 +170,17 @@ table.pos tr:nth-child(odd) td { background: #F6EFE1; }
 """
 
 
-def build_html(chart: Chart, first_name: str, chapters: dict[str, str], year: int = 2027) -> str:
+def build_html(chart: Chart, first_name: str, chapters: dict[str, str], year: int = 2027, place: str | None = None) -> str:
     specs = [s for s in chapters_for(chart, "partner" in chapters) if s.key in chapters]
     sun, moon = chart.p("sonne"), chart.p("mond")
     asc = chart.points.get("asc")
-    big3 = f"SONNE {sun.sign.upper()}  ·  MOND {moon.sign.upper()}"
+    big3 = f"SONNE {sun.sign.upper()} · MOND {moon.sign.upper()}"
     if asc:
-        big3 += f"  ·  ASZENDENT {asc.sign.upper()}"
+        big3 += f" · ASZENDENT {asc.sign.upper()}"
     bl = datetime.fromisoformat(chart.birth_local)
-    birth = f"{bl.day}. {MONTHS[bl.month - 1]} {bl.year}" + (f"  ·  {bl:%H:%M} Uhr" if chart.time_known else "")
+    birth = f"{bl.day}. {MONTHS[bl.month - 1]} {bl.year}" + (f" · {place.split(',')[0]}" if place else "")
 
-    stars_cover = _svg_uri(starfield(148, 210, 260, seed=hash(first_name) % 1000))
-    seal = render_seal(chart)
-
-    parts = [f"""
-<section class="full cover" style="background-image:url('{stars_cover}'), radial-gradient(circle at 50% 38%, #26306A 0%, #0E1230 62%);">
-  <div class="frame"></div><div class="frame2"></div>
-  <div class="over">Dein persönliches Geburtshoroskop</div>
-  <h1>Lenas<br/>Sternenbuch</h1>
-  <img class="seal" src="{_svg_uri(seal)}"/>
-  <div class="name">für {html.escape(first_name)}</div>
-  <div class="big3">{big3}</div>
-  <div class="birth">{birth}</div>
-  <div class="by">✦ Lena · Sternzeichen &amp; Liebe ✦</div>
-</section>"""]
+    parts = [cover_html(chart, first_name, big3, birth, _svg_uri(cover_svg(chart)))]
 
     toc = "".join(f'<li><span class="n">{i + 1}</span><a href="#c-{s.key}">{s.title}</a></li>'
                   for i, s in enumerate(specs))
@@ -235,7 +206,7 @@ def build_html(chart: Chart, first_name: str, chapters: dict[str, str], year: in
             body = sky_page(chart) + body
         parts.append(f'<section class="chapter">{body}</section>')
 
-    css = CSS.replace("{F}", FONTS.as_uri())
+    css = CSS.replace("{F}", FONTS.as_uri()) + COVER_CSS
     return f'<!doctype html><html lang="de"><head><meta charset="utf-8"><style>{css}</style></head><body>{"".join(parts)}</body></html>'
 
 
@@ -277,8 +248,8 @@ def render_seal(chart: Chart) -> str:
     return "".join(svg)
 
 
-def render_pdf(chart: Chart, first_name: str, chapters: dict[str, str], out: Path) -> Path:
-    doc = build_html(chart, first_name, chapters)
+def render_pdf(chart: Chart, first_name: str, chapters: dict[str, str], out: Path, place: str | None = None) -> Path:
+    doc = build_html(chart, first_name, chapters, place=place)
     out.parent.mkdir(parents=True, exist_ok=True)
     HTML(string=doc, base_url=str(ROOT)).write_pdf(str(out))
     return out

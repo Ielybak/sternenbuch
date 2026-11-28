@@ -66,36 +66,72 @@ export function Wheel({ chart, size = 300, reveal = 99, gold = "#D9B866", line =
   );
 }
 
-/** Couverture du livre en 3D avec la carte du ciel de la cliente en médaillon. */
-export function BookCover({ name, sun, moon, chart, width = 220 }: { name?: string; sun?: Sign; moon?: Sign; chart?: SkyChart | null; width?: number }) {
+// Petite étoile à 4 branches (ornements de couverture), coordonnées en mm (viewBox 148 x 210 = A5).
+export const star4 = (x: number, y: number, r: number) =>
+  `M${x} ${y - r}L${x + r * .22} ${y - r * .22}L${x + r} ${y}L${x + r * .22} ${y + r * .22}L${x} ${y + r}L${x - r * .22} ${y + r * .22}L${x - r} ${y}L${x - r * .22} ${y - r * .22}Z`;
+
+function coverStars(): [number, number, number, number][] {
+  let s = 11; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  return Array.from({ length: 80 }, () => { const x = 8 + r() * 132, y = 8 + r() * 194; const c = Math.abs(x - 74) < 46 && y > 60 && y < 148;
+    return [x, y, .18 + r() * .42, c ? .18 + r() * .2 : .3 + r() * .6]; });
+}
+const COVER_STARS = coverStars();
+
+/**
+ * Couverture du livre (identique à la page 1 du PDF, voir engine/sternenbuch/cover.py).
+ * Ciel nocturne, cadre doré à ornements, roue du ciel personnelle au centre, prénom et Grand Trio.
+ */
+export function BookCover({ name, sun, moon, asc, chart, birth, width = 220, flat = false }:
+  { name?: string; sun?: Sign; moon?: Sign; asc?: Sign | null; chart?: SkyChart | null; birth?: string; width?: number; flat?: boolean }) {
+  const big3 = sun ? [`SONNE ${sun.toUpperCase()}`, moon && `MOND ${moon.toUpperCase()}`, asc && `ASZENDENT ${asc.toUpperCase()}`].filter(Boolean).join("  ·  ") : "";
+  const nameSize = !name ? 0 : name.length > 12 ? 10.5 : name.length > 8 ? 12.5 : 14;
+  const svg = (
+    <svg viewBox="0 0 148 210" className="book-front" aria-label={`Buchcover: Lenas Sternenbuch${name ? ` für ${name}` : ""}`}>
+      <defs>
+        <radialGradient id="bc-bg" cx="50%" cy="46%" r="78%"><stop offset="0" stopColor="#2A3274" /><stop offset=".5" stopColor="#141A44" /><stop offset="1" stopColor="#080B22" /></radialGradient>
+        <radialGradient id="bc-neb" cx="50%" cy="100%" r="70%"><stop offset="0" stopColor="#7A3F6E" stopOpacity=".55" /><stop offset="1" stopColor="#7A3F6E" stopOpacity="0" /></radialGradient>
+        <radialGradient id="bc-aura" cx="50%" cy="50%" r="50%"><stop offset=".55" stopColor="#E9CF8A" stopOpacity=".16" /><stop offset="1" stopColor="#E9CF8A" stopOpacity="0" /></radialGradient>
+        <linearGradient id="bc-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F6E2A2" /><stop offset=".5" stopColor="#D7B566" /><stop offset="1" stopColor="#AE8640" /></linearGradient>
+      </defs>
+      <rect width="148" height="210" fill="url(#bc-bg)" />
+      <rect width="148" height="210" fill="url(#bc-neb)" />
+      {COVER_STARS.map(([x, y, r, o], i) => <circle key={i} cx={x} cy={y} r={r} fill="#F6EEDC" opacity={o} />)}
+      {[[22, 70, 2.4], [128, 64, 2], [24, 150, 1.8], [126, 142, 2.6]].map(([x, y, r], i) => <path key={i} d={star4(x, y, r)} fill="#E9CF8A" opacity=".85" />)}
+      {/* cadre */}
+      <rect x="6" y="6" width="136" height="198" fill="none" stroke="url(#bc-gold)" strokeWidth=".7" />
+      <rect x="8.6" y="8.6" width="130.8" height="192.8" fill="none" stroke="url(#bc-gold)" strokeWidth=".25" />
+      {[[8.6, 8.6], [139.4, 8.6], [8.6, 201.4], [139.4, 201.4]].map(([x, y], i) => <g key={i}><circle cx={x} cy={y} r="2.6" fill="#0C1030" stroke="url(#bc-gold)" strokeWidth=".35" /><path d={star4(x, y, 2)} fill="url(#bc-gold)" /></g>)}
+      <path d={star4(74, 8.6, 1.6)} fill="url(#bc-gold)" /><path d={star4(74, 201.4, 1.6)} fill="url(#bc-gold)" />
+      {/* titre */}
+      <text x="74" y="21" textAnchor="middle" fill="#D9B866" fontSize="3.3" letterSpacing="1.05" fontFamily="var(--sans)">DEIN PERSÖNLICHES GEBURTSHOROSKOP</text>
+      <text x="74" y="35" textAnchor="middle" fill="url(#bc-gold)" fontSize="11" fontStyle="italic" fontFamily="var(--serif)" fontWeight="500">Lenas</text>
+      <text x="74" y="49" textAnchor="middle" fill="url(#bc-gold)" fontSize="13" letterSpacing="1.6" fontFamily="var(--serif)" fontWeight="600">STERNENBUCH</text>
+      <line x1="56" y1="55.5" x2="69" y2="55.5" stroke="url(#bc-gold)" strokeWidth=".3" /><line x1="79" y1="55.5" x2="92" y2="55.5" stroke="url(#bc-gold)" strokeWidth=".3" />
+      <path d={star4(74, 55.5, 1.7)} fill="url(#bc-gold)" />
+      {/* roue du ciel personnelle */}
+      <circle cx="74" cy="103" r="47" fill="url(#bc-aura)" />
+      <circle cx="74" cy="103" r="41.5" fill="none" stroke="url(#bc-gold)" strokeWidth=".3" strokeDasharray=".4 1.2" />
+      {chart ? (
+        <g transform={`translate(${74 - 150 * (38 / 146)} ${103 - 150 * (38 / 146)}) scale(${38 / 146})`}><Wheel chart={chart} size={300} gold="#E5C77E" line="rgba(229,199,126,.4)" /></g>
+      ) : (
+        <g><circle cx="74" cy="103" r="38" fill="none" stroke="url(#bc-gold)" strokeWidth=".6" /><circle cx="74" cy="103" r="31.5" fill="none" stroke="url(#bc-gold)" strokeWidth=".3" />
+          {SIGNS.map((g, i) => { const a = ((i * 30 + 15) * Math.PI) / 180; return <Glyph key={g} k={g} x={74 + 34.8 * Math.cos(a)} y={103 - 34.8 * Math.sin(a)} size={4} fill="#E5C77E" opacity={.75} />; })}
+          {sun && <Glyph k={sun} x={74} y={103} size={26} fill="url(#bc-gold)" />}</g>
+      )}
+      {/* dédicace */}
+      {name ? <>
+        <text x="74" y="157" textAnchor="middle" fill="#F3EBDD" opacity=".75" fontSize="5.4" fontStyle="italic" fontFamily="var(--serif)">geschrieben für</text>
+        <text x="74" y={157 + 4 + nameSize * .85} textAnchor="middle" fill="#F7EFDF" fontSize={nameSize} fontStyle="italic" fontFamily="var(--serif)" fontWeight="500">{name}</text>
+      </> : <rect x="49" y="165" width="50" height="1.6" rx=".8" fill="#F3EBDD" opacity=".22" />}
+      {big3 && <text x="74" y="184" textAnchor="middle" fill="#D9B866" fontSize="3" letterSpacing=".55" fontFamily="var(--sans)">{big3}</text>}
+      {birth && <text x="74" y="189.5" textAnchor="middle" fill="#F3EBDD" opacity=".6" fontSize="2.9" letterSpacing=".4" fontFamily="var(--sans)">{birth.toUpperCase()}</text>}
+      <text x="74" y="197.6" textAnchor="middle" fill="#D9B866" opacity=".75" fontSize="2.5" letterSpacing=".9" fontFamily="var(--sans)">LENA · STERNZEICHEN &amp; LIEBE</text>
+    </svg>
+  );
+  if (flat) return <div style={{ width }} translate="no">{svg}</div>;
   return (
     <div className="book3d" style={{ width }} translate="no">
-      <div className="book3d-inner">
-        <svg viewBox="0 0 148 210" className="book-front" aria-label={`Buchcover: Lenas Sternenbuch${name ? ` für ${name}` : ""}`}>
-          <defs>
-            <radialGradient id="bc-bg" cx="50%" cy="40%" r="75%"><stop offset="0" stopColor="#25306A" /><stop offset=".6" stopColor="#121838" /><stop offset="1" stopColor="#0A0E26" /></radialGradient>
-            <linearGradient id="bc-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F1D88E" /><stop offset=".5" stopColor="#D2AE5C" /><stop offset="1" stopColor="#A9823A" /></linearGradient>
-            <clipPath id="bc-med"><circle cx="74" cy="100" r="34" /></clipPath>
-          </defs>
-          <rect width="148" height="210" fill="url(#bc-bg)" />
-          {STARS.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill="#F3EBDD" opacity={r > .5 ? .8 : .45} />)}
-          <rect x="7" y="7" width="134" height="196" fill="none" stroke="url(#bc-gold)" strokeWidth=".7" />
-          <rect x="9.5" y="9.5" width="129" height="191" fill="none" stroke="url(#bc-gold)" strokeWidth=".3" />
-          <text x="74" y="24" textAnchor="middle" fill="#D9B866" fontSize="3.7" letterSpacing=".9" fontFamily="var(--sans)">DEIN PERSÖNLICHES GEBURTSHOROSKOP</text>
-          <text x="74" y="44" textAnchor="middle" fill="url(#bc-gold)" fontSize="17" fontFamily="var(--serif)" fontWeight="600">Lenas</text>
-          <text x="74" y="60" textAnchor="middle" fill="url(#bc-gold)" fontSize="17" fontFamily="var(--serif)" fontWeight="600">Sternenbuch</text>
-          <circle cx="74" cy="100" r="36.5" fill="none" stroke="url(#bc-gold)" strokeWidth=".8" />
-          {chart ? (
-            <g clipPath="url(#bc-med)"><g transform="translate(40 66) scale(.2267)"><Wheel chart={chart} size={300} showAspects={false} gold="#EBD08A" /></g></g>
-          ) : sun ? <Glyph k={sun} x={74} y={100} size={30} fill="url(#bc-gold)" /> : null}
-          {name ? <text x="74" y="160" textAnchor="middle" fill="#F3EBDD" fontSize="13" fontStyle="italic" fontFamily="var(--serif)">für {name}</text>
-            : <rect x="49" y="153" width="50" height="2" rx="1" fill="#F3EBDD" opacity=".25" />}
-          {sun && <text x="74" y="174" textAnchor="middle" fill="#D9B866" fontSize="4.4" letterSpacing=".8" fontFamily="var(--sans)">
-            {`SONNE ${sun.toUpperCase()}${moon ? ` · MOND ${moon.toUpperCase()}` : ""}`}</text>}
-        </svg>
-      </div>
+      <div className="book3d-inner">{svg}</div>
     </div>
   );
 }
-
-const STARS: [number, number, number][] = [[18, 32, .4], [130, 28, .5], [24, 140, .35], [126, 150, .45], [40, 190, .3], [110, 186, .55], [14, 80, .3], [136, 92, .35], [60, 14, .3], [96, 72, .25], [30, 112, .5], [118, 120, .3], [70, 196, .35], [88, 140, .25]];

@@ -64,7 +64,7 @@ function Result() {
         </section>
 
         <section className="block" style={{ textAlign: "center" }}>
-          <BookCover name={name} sun={pv.sun} moon={pv.moon} chart={chart} width={210} />
+          <BookCover name={name} sun={pv.sun} moon={pv.moon} asc={pv.asc} chart={chart} birth={`${fmtDate(s.date!)} · ${s.place!.name}`} width={230} />
           <h2 style={{ marginTop: 30 }}>Dein Buch ist bereit, geschrieben zu werden</h2>
           <p className="lead">Etwa 70 Seiten über dich, deine Liebe und dein Jahr 2027. In 10 Minuten in deinem Postfach.</p>
           <a className="cta" href={offer}>Mein Sternenbuch ansehen</a>

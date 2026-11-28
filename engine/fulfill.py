@@ -111,7 +111,7 @@ def fulfill(order_id: str):
 
     chapters = write_book(chart, o["first_name"], o.get("concern") or "ich", transit_text(2027), partner)
     with tempfile.TemporaryDirectory() as tmp:
-        pdf = render_pdf(chart, o["first_name"], chapters, Path(tmp) / "Sternenbuch.pdf")
+        pdf = render_pdf(chart, o["first_name"], chapters, Path(tmp) / "Sternenbuch.pdf", place=o.get("place"))
         url = upload_pdf(order_id, pdf)
         gift_url = f"{os.environ.get('SITE_URL', '').rstrip('/')}/?gift={o['gift_code']}" if o.get("gift_code") else None
         brevo_send(o["email"], o["first_name"], f"{o['first_name']}, dein Sternenbuch ist da ✦",

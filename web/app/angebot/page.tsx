@@ -108,7 +108,7 @@ function Offer() {
       <div className="banner">Dein Buch ist in etwa 10 Minuten in deinem Postfach</div>
       <main className="page">
         <section className="hero">
-          <BookCover name={s.firstName} sun={pv.sun} moon={pv.moon} chart={chart} width={200} />
+          <BookCover name={s.firstName} sun={pv.sun} moon={pv.moon} asc={pv.asc} chart={chart} width={220} />
           <h1 style={{ marginTop: 34 }}>Dein Sternenbuch, {s.firstName}</h1>
           <p>Etwa 70 Seiten, geschrieben aus deinem exakten Geburtshimmel: Sonne {pv.sun}, Mond {pv.moon}{pv.asc ? `, Aszendent ${pv.asc}` : ""}.</p>
         </section>

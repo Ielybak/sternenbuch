@@ -254,12 +254,14 @@ function Choice({ title, sub, items, value, onPick }: { title: string; sub: stri
 function NameStep({ s, set, next }: { s: QuizState; set: (p: Partial<QuizState>) => void; next: () => void }) {
   const [n, setN] = useState(s.firstName || "");
   const ok = /^[\p{L}\p{M}' .-]{1,40}$/u.test(n.trim());
-  const pv = s.date && s.place ? preview({ date: s.date, time: s.time ?? null, lat: s.place.lat, lon: s.place.lon }) : null;
+  const input = s.date && s.place ? { date: s.date, time: s.time ?? null, lat: s.place.lat, lon: s.place.lon } : null;
+  const pv = useMemo(() => input ? preview(input) : null, [s.date, s.time, s.place]); // eslint-disable-line react-hooks/exhaustive-deps
+  const chart = useMemo(() => input ? skyChart(input) : null, [s.date, s.time, s.place]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="step">
       <h1 className="q">Für wen schreibe ich dieses Buch?</h1>
       <p className="sub">Dein Vorname steht auf dem Umschlag und begleitet dich durch jedes Kapitel.</p>
-      <div style={{ margin: "0 0 26px" }}><BookCover name={n.trim() || undefined} sun={pv?.sun} moon={pv?.moon} width={150} /></div>
+      <div style={{ margin: "0 0 26px" }}><BookCover name={n.trim() || undefined} sun={pv?.sun} moon={pv?.moon} asc={pv?.asc} chart={chart} birth={s.date ? `${fmtDate(s.date)} · ${s.place?.name ?? ""}` : undefined} width={170} /></div>
       <label className="field-lbl" htmlFor="fn">Vorname</label>
       <input id="fn" type="text" autoComplete="given-name" value={n} maxLength={40} placeholder="Dein Vorname" onChange={(e) => setN(e.target.value)} />
       <div className="spacer" />

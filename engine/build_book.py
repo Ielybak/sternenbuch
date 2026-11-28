@@ -62,7 +62,7 @@ def main() -> None:
 
     (out.with_suffix(".chart.json")).parent.mkdir(parents=True, exist_ok=True)
     out.with_suffix(".chart.json").write_text(json.dumps(chart.to_dict(), ensure_ascii=False, indent=1), encoding="utf-8")
-    render_pdf(chart, prof["first_name"], chapters, out)
+    render_pdf(chart, prof["first_name"], chapters, out, place=prof.get("place"))
     print(f"OK {out}  ({len(chapters)} chapitres)")
 
 
