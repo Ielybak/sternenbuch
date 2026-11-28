@@ -8,7 +8,7 @@ import { skyChart } from "@/lib/chart";
 import { MOON_LINE, SUN_TRAITS } from "@/lib/content";
 import { benefits, IN_SIGN, ELEMENT } from "@/lib/teasers";
 import { loadQuiz, type QuizState } from "@/lib/store";
-import { BookCover, Glyph, SignIcon, Wheel } from "@/components/Sky";
+import { BookCover, Glyph, Ornament, SignIcon, Wheel } from "@/components/Sky";
 import Footer from "@/components/Footer";
 
 const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
@@ -45,7 +45,7 @@ function Result() {
   return (
     <>
       <main className="page">
-        <div className="page-top"><div className="mark" translate="no">Lenas Sternenbuch</div></div>
+        <div className="page-top"><div className="mark-pill"><div className="mark" translate="no">Lenas Sternenbuch</div></div></div>
 
         <section className="split hero-split">
           <div className="hero">
@@ -69,6 +69,7 @@ function Result() {
         <section className="block narrow">
           <p className="eyebrow c">Was dein Sternenbuch dir zeigt</p>
           <h2 className="c">In deinem Himmel steht mehr, als du ahnst</h2>
+          <Ornament />
           <p className="lead c">Ein gewöhnliches Horoskop kennt nur dein Sternzeichen. Dein Buch deutet jeden Planeten, jedes Haus und jeden Aspekt deines Himmels. Hier sind fünf Stellen daraus.</p>
           <div className="benefits">
             {ordered.map((b, i) => (
@@ -102,6 +103,7 @@ function Result() {
 
         <section className="block narrow">
           <div className="letter">
+            <img className="lena-arch letter-lena" src="/art/lena-arch.jpg" alt="" width={640} height={720} loading="lazy" />
             <h3>Ein Brief an dich</h3>
             <p>Liebe {name},</p>
             <p>als du geboren wurdest, stand die Sonne {IN_SIGN[pv.sun]} und der Mond {IN_SIGN[pv.moon]}{pv.asc ? `, während am östlichen Horizont das Zeichen ${pv.asc} aufstieg` : ""}. Dein Element ist {ELEM_ART[ELEMENT[pv.sun]]}.</p>
@@ -113,6 +115,7 @@ function Result() {
         </section>
 
         <section className="block narrow c">
+          <Ornament />
           <p className="eyebrow c">{name}, stell dir vor</p>
           <p className="quote">Du verstehst endlich, warum du liebst, wie du liebst. Du weißt, was deine Aufgabe ist. Und du kennst die Monate, in denen 2027 der Wind auf deiner Seite steht.</p>
           <div style={{ marginTop: 28 }}><a className="cta" href={offer}>Mein Sternenbuch ansehen</a></div>

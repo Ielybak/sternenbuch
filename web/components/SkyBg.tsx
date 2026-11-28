@@ -1,12 +1,13 @@
 "use client";
 // Fond animé du site. 4 variantes à tester : ?bg=a|b|c|d (mémorisé), un petit sélecteur apparaît alors en bas à gauche.
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Glyph } from "@/components/Sky";
 import { SIGNS } from "@/lib/astro";
 
-export type BgVariant = "a" | "b" | "c" | "d";
-export const DEFAULT_BG: BgVariant = "c";
-const LABEL: Record<BgVariant, string> = { a: "Sternbilder", b: "Tierkreis", c: "Nachthimmel", d: "Symbole" };
+export type BgVariant = "a" | "b" | "c" | "d" | "j";
+export const DEFAULT_BG: BgVariant = "j";
+const LABEL: Record<BgVariant, string> = { a: "Sternbilder", b: "Tierkreis", c: "Nachthimmel", d: "Symbole", j: "Jugendstil" };
 
 // pseudo-aléatoire déterministe (même rendu serveur et client)
 function rng(seed: number) { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
@@ -80,6 +81,12 @@ const FLOAT: { k: string; x: number; y: number; s: number; o: number; d: number 
 ];
 
 function Layer({ v }: { v: BgVariant }) {
+  if (v === "j") return (
+    <>
+      <div className="bg-art mob" /><div className="bg-art desk" /><div className="bg-veil" />
+      <StarField list={FIELD} />
+    </>
+  );
   if (v === "a") return (
     <>
       <div className="bg-glow g-top" />
@@ -132,12 +139,14 @@ function Layer({ v }: { v: BgVariant }) {
 export default function SkyBg() {
   const [v, setV] = useState<BgVariant>(DEFAULT_BG);
   const [test, setTest] = useState(false);
+  // pages longues (résultat, offre, caisse, légal) : sur mobile le cadre ne reste pas fixe derrière le texte, seule l'arche du haut défile avec la page
+  const long = usePathname() !== "/";
   useEffect(() => {
     try {
       const q = new URLSearchParams(window.location.search).get("bg");
-      if (q && /^[abcd]$/.test(q)) { localStorage.setItem("sb-bg", q); localStorage.setItem("sb-bgtest", "1"); }
+      if (q && /^[abcdj]$/.test(q)) { localStorage.setItem("sb-bg", q); localStorage.setItem("sb-bgtest", "1"); }
       const saved = localStorage.getItem("sb-bg");
-      if (saved && /^[abcd]$/.test(saved)) setV(saved as BgVariant);
+      if (saved && /^[abcdj]$/.test(saved)) setV(saved as BgVariant);
       setTest(localStorage.getItem("sb-bgtest") === "1");
     } catch { /* stockage indisponible */ }
   }, []);
@@ -145,10 +154,11 @@ export default function SkyBg() {
   const close = () => { setTest(false); try { localStorage.removeItem("sb-bgtest"); localStorage.removeItem("sb-bg"); } catch { /* */ } setV(DEFAULT_BG); };
   return (
     <>
-      <div className={`skybg bg-${v}`} aria-hidden><Layer v={v} /></div>
+      <div className={`skybg bg-${v}${long ? " long" : ""}`} aria-hidden><Layer v={v} /></div>
+      {v === "j" && long && <div className="page-art" aria-hidden />}
       {test && (
         <div className="bg-switch" translate="no">
-          {(["a", "b", "c", "d"] as BgVariant[]).map((x) => (
+          {(["j", "a", "b", "c", "d"] as BgVariant[]).map((x) => (
             <button key={x} className={x === v ? "on" : ""} onClick={() => pick(x)} title={LABEL[x]}>{x.toUpperCase()}</button>
           ))}
           <span>{LABEL[v]}</span>

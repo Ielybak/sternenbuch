@@ -107,7 +107,7 @@ CSS = """
 @font-face { font-family: 'Inter'; src: url('{F}/Inter-400.ttf'); }
 @font-face { font-family: 'Inter'; src: url('{F}/Inter-600.ttf'); font-weight: 600; }
 
-:root { --navy: #0E1230; --ink: #1B2140; --gold: #C9A24B; --gold2: #E2C56B; --cream: #F0E6D3; --paper: #FBF7EF; }
+:root { --navy: #0F2329; --ink: #1C2B30; --gold: #C9A24B; --gold2: #E2C56B; --cream: #F0E6D3; --paper: #FBF7EF; }
 
 @page { size: A5; margin: 20mm 17mm 20mm 17mm; background: var(--paper);
   @bottom-center { content: counter(page); font-family: 'Cormorant'; font-size: 11pt; color: #9A8350; }
@@ -197,7 +197,7 @@ def build_html(chart: Chart, first_name: str, chapters: dict[str, str], year: in
                       if len(g) == 1 and g not in "✦♡" else g)
         stars = _svg_uri(starfield(148, 210, 140, seed=i * 7 + 3))
         parts.append(f"""
-<section class="full opener" id="c-{s.key}" style="background-image:url('{stars}'), radial-gradient(circle at 50% 45%, #1E2758 0%, #0E1230 70%);">
+<section class="full opener" id="c-{s.key}" style="background-image:url('{stars}'), radial-gradient(circle at 50% 45%, #1E4A55 0%, #0F2329 70%);">
   <div class="num">{i + 1:02d}</div><div class="glyph">{glyph_html}</div>
   <h2>{s.title}</h2><div class="sub">{s.subtitle}</div><div class="line"></div>
 </section>""")

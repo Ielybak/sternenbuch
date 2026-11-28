@@ -8,7 +8,7 @@ import { ASC_LINE, CONCERNS, MOON_LINE, SUN_TRAITS } from "@/lib/content";
 import { ELEMENT, IN_SIGN } from "@/lib/teasers";
 import { loadQuiz, saveQuiz, type Place, type QuizState } from "@/lib/store";
 import { track } from "@/components/CookieBanner";
-import { BookCover, SignIcon, Wheel } from "@/components/Sky";
+import { BookCover, Ornament, SignIcon, Wheel } from "@/components/Sky";
 import { DateWheel, PlaceField, TimeWheel } from "@/components/Fields";
 import Orrery from "@/components/Orrery";
 
@@ -57,12 +57,14 @@ export default function Quiz({ giftCode }: { giftCode?: string }) {
 
   return (
     <div className="shell">
-      <div className="topbar">
-        <button className="back" onClick={back} disabled={idx === 0 || step === "calc"} aria-label="Zurück"><Back /></button>
-        <div className="mark" translate="no">Lenas Sternenbuch</div>
-        <div style={{ width: 34 }} />
+      <div className="navpill">
+        <div className="topbar">
+          <button className="back" onClick={back} disabled={idx === 0 || step === "calc"} aria-label="Zurück"><Back /></button>
+          <div className="mark" translate="no">Lenas Sternenbuch</div>
+          <div style={{ width: 34 }} />
+        </div>
+        <div className="progress" aria-hidden>{STEPS.map((x, i) => <i key={x} className={i <= idx ? "on" : ""} />)}</div>
       </div>
-      <div className="progress" aria-hidden>{STEPS.map((x, i) => <i key={x} className={i <= idx ? "on" : ""} />)}</div>
 
       {step === "sign" && <SignStep s={s} onPick={(sign) => { set({ sign }); next(); }} />}
       {step === "date" && <DateStep s={s} set={set} next={next} />}
@@ -89,8 +91,10 @@ export default function Quiz({ giftCode }: { giftCode?: string }) {
 
 function SignStep({ s, onPick }: { s: QuizState; onPick: (sign: string) => void }) {
   return (
-    <div className="step">
+    <div className="step center sign-step">
+      <img className="lena-arch" src="/art/lena-arch.jpg" alt="" width={640} height={720} fetchPriority="high" />
       <h1 className="q">Was ist dein Sternzeichen?</h1>
+      <Ornament />
       <p className="sub">In zwei Minuten berechne ich deinen Geburtshimmel und zeige dir, was er über dich verrät.</p>
       <div className="grid">
         {SIGNS.map((g) => (
@@ -209,6 +213,7 @@ function RevealStep({ s, next }: { s: QuizState; next: () => void }) {
           <div className="rv rv1">
             <p className="eyebrow">Deine Sonne</p>
             <h1 className="sign-name">{pv.sun}</h1>
+            <Ornament />
             <p className="sign-sub">Element {ELEMENT[pv.sun]} · {DATE_RANGES[pv.sun]}</p>
           </div>
           <div className="trio rv rv2">
@@ -316,7 +321,8 @@ function EmailStep({ s, set, giftCode, onDone }: { s: QuizState; set: (p: Partia
     onDone();
   }
   return (
-    <div className="step">
+    <div className="step email-step">
+      <img className="lena-arch sm" src="/art/lena-arch.jpg" alt="" width={640} height={720} />
       <h1 className="q">Dein Sternenprofil ist fertig, {s.firstName}</h1>
       <p className="sub">Wohin darf ich es dir schicken? Du siehst dein Ergebnis sofort und bekommst es zusätzlich per E-Mail, damit es nicht verloren geht.</p>
       <label className="field-lbl" htmlFor="em">E-Mail-Adresse</label>

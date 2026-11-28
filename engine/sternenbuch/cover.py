@@ -1,19 +1,22 @@
 """Couverture du livre (page 1), identique à la couverture du site (web/components/Sky.tsx, BookCover).
 
-Unités : 1 unité SVG = 1 mm (A5 = 148 x 210). Le décor est un SVG plein cadre ; les textes sont en HTML
+Unités : 1 unité SVG = 1 mm (A5 = 148 x 210). Décor Art nouveau = assets/cover-bg.jpg (même image que
+web/public/art/cover-bg.jpg) ; la roue du ciel est un SVG posé dans le médaillon ; les textes sont en HTML
 positionné en mm pour utiliser les polices du livre.
 """
 from __future__ import annotations
 
 import html
 import math
+from pathlib import Path
 
 from .chart import Chart
 from .glyphs import glyph
 from .wheel import PLANET_GLYPHS, SIGN_GLYPHS
 
-GOLD = "#E5C77E"
-CX, CY, R = 74.0, 103.0, 38.0
+GOLD = "#E8CB84"
+CX, CY, R = 74.0, 104.3, 37.5  # centre et rayon du médaillon de l'image (mesurés)
+COVER_BG = Path(__file__).parent / "assets" / "cover-bg.jpg"
 ASPECTS = [(60, 5, "h"), (90, 6, "t"), (120, 7, "h"), (180, 7, "t")]
 ORDER = ["sonne", "mond", "merkur", "venus", "mars", "jupiter", "saturn", "uranus", "neptun", "pluto", "mondknoten"]
 
@@ -22,25 +25,6 @@ def star4(x: float, y: float, r: float) -> str:
     k = 0.22
     return (f"M{x:.2f} {y - r:.2f}L{x + r * k:.2f} {y - r * k:.2f}L{x + r:.2f} {y:.2f}L{x + r * k:.2f} {y + r * k:.2f}"
             f"L{x:.2f} {y + r:.2f}L{x - r * k:.2f} {y + r * k:.2f}L{x - r:.2f} {y:.2f}L{x - r * k:.2f} {y - r * k:.2f}Z")
-
-
-def _stars() -> list[tuple[float, float, float, float]]:
-    """Même suite pseudo-aléatoire que le site (graine 11, Park-Miller)."""
-    s = 11
-    out = []
-
-    def r() -> float:
-        nonlocal s
-        s = (s * 16807) % 2147483647
-        return (s - 1) / 2147483646
-
-    for _ in range(80):
-        x, y = 8 + r() * 132, 8 + r() * 194
-        c = abs(x - 74) < 46 and 60 < y < 148
-        rad = 0.18 + r() * 0.42
-        o = 0.18 + r() * 0.2 if c else 0.3 + r() * 0.6
-        out.append((x, y, rad, o))
-    return out
 
 
 def _wheel(chart: Chart) -> str:
@@ -98,55 +82,38 @@ def _wheel(chart: Chart) -> str:
 
 
 def cover_svg(chart: Chart) -> str:
-    g = 'stroke="#D9B866"'
-    # WeasyPrint ne gère ni les dégradés en contour ni l'opacité des arrêts : couleurs pleines ici,
-    # les fonds dégradés (ciel, nébuleuse, halo) sont posés en CSS (voir cover_html).
-    parts = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 148 210" width="148mm" height="210mm">']
-    parts += [f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r:.2f}" fill="#F6EEDC" fill-opacity="{o:.2f}"/>' for x, y, r, o in _stars()]
-    parts += [f'<path d="{star4(x, y, r)}" fill="#E9CF8A" fill-opacity=".85"/>' for x, y, r in
-              [(22, 70, 2.4), (128, 64, 2), (24, 150, 1.8), (126, 142, 2.6)]]
-    parts += [f'<rect x="6" y="6" width="136" height="198" fill="none" {g} stroke-width=".7"/>',
-              f'<rect x="8.6" y="8.6" width="130.8" height="192.8" fill="none" {g} stroke-width=".25"/>']
-    for x, y in [(8.6, 8.6), (139.4, 8.6), (8.6, 201.4), (139.4, 201.4)]:
-        parts.append(f'<circle cx="{x}" cy="{y}" r="2.6" fill="#0C1030" {g} stroke-width=".35"/><path d="{star4(x, y, 2)}" fill="#E2C47A"/>')
-    parts += [f'<path d="{star4(74, 8.6, 1.6)}" fill="#E2C47A"/>', f'<path d="{star4(74, 201.4, 1.6)}" fill="#E2C47A"/>',
-              f'<line x1="56" y1="55.5" x2="69" y2="55.5" {g} stroke-width=".3"/><line x1="79" y1="55.5" x2="92" y2="55.5" {g} stroke-width=".3"/>',
-              f'<path d="{star4(74, 55.5, 1.7)}" fill="#E2C47A"/>',
-              f'<circle cx="{CX}" cy="{CY}" r="41.5" fill="none" {g} stroke-width=".3" stroke-dasharray=".4 1.2"/>',
-              _wheel(chart), '</svg>']
-    return "".join(parts)
+    """Seulement la roue (fond transparent) : le cadre vient de l'image. Couleurs pleines (limites WeasyPrint)."""
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 148 210" width="148mm" height="210mm">'
+            + _wheel(chart) + '</svg>')
 
 
 COVER_CSS = """
-.cover { page-break-before: auto; background-size: 148mm 210mm, auto, auto, auto; background-repeat: no-repeat; background-color: #080B22; }
+.cover { page-break-before: auto; background-size: 148mm 210mm, auto, 148mm 210mm; background-repeat: no-repeat; background-color: #11252B; }
 .cover .t { position: absolute; left: 0; width: 148mm; text-align: center; line-height: 1; white-space: nowrap; }
-.cover .over { top: 18.6mm; font-family: 'Inter'; font-size: 3.3mm; letter-spacing: 1.05mm; color: #D9B866; }
-.cover .lenas { top: 26.2mm; font-family: 'Cormorant'; font-style: italic; font-size: 11mm; color: #E8CD86; }
-.cover .title { top: 38.4mm; font-family: 'Cormorant'; font-weight: 600; font-size: 13mm; letter-spacing: 1.6mm; color: #E3C57C; }
-.cover .for { top: 152.6mm; font-family: 'Cormorant'; font-style: italic; font-size: 5.4mm; color: rgba(243,235,221,.75); }
+.cover .lenas { top: 23.9mm; font-family: 'Cormorant'; font-style: italic; font-weight: 500; font-size: 9.5mm; color: #EBD08E; }
+.cover .title { top: 33.3mm; font-family: 'Cormorant'; font-weight: 600; font-size: 11.4mm; letter-spacing: 1.1mm; color: #E6C981; }
+.cover .over { top: 46.6mm; font-family: 'Inter'; font-size: 2.75mm; letter-spacing: .85mm; color: #E3C98C; }
+.cover .for { top: 156.6mm; font-family: 'Cormorant'; font-style: italic; font-size: 4.5mm; color: rgba(243,235,221,.78); }
 .cover .name { font-family: 'Cormorant'; font-style: italic; font-weight: 500; color: #F7EFDF; }
-.cover .big3 { top: 181.7mm; font-family: 'Inter'; font-size: 3mm; letter-spacing: .55mm; color: #D9B866; }
-.cover .birth { top: 187.3mm; font-family: 'Inter'; font-size: 2.9mm; letter-spacing: .4mm; color: rgba(243,235,221,.6); }
-.cover .by { top: 195.6mm; font-family: 'Inter'; font-size: 2.5mm; letter-spacing: .9mm; color: rgba(217,184,102,.75); }
+.cover .big3 { top: 172.6mm; font-family: 'Inter'; font-size: 2.7mm; letter-spacing: .32mm; color: #E3C98C; }
+.cover .birth { top: 177.1mm; font-family: 'Inter'; font-size: 2.6mm; letter-spacing: .35mm; color: rgba(243,235,221,.62); }
 """
 
 
 def cover_html(chart: Chart, first_name: str, big3: str, birth: str, svg_uri: str) -> str:
     n = len(first_name)
-    size = 10.5 if n > 12 else 12.5 if n > 8 else 14
-    base = 157 + 4 + size * 0.85  # ligne de base, comme sur le site
-    name_top = base - size * 0.78
+    size = 8.6 if n > 12 else 10 if n > 8 else 11.5
+    base = 160.6 + size * 0.78  # ligne de base, comme sur le site
+    name_top = base - size * 0.8
     return f"""
 <section class="full cover" style="background-image:url('{svg_uri}'),
-  radial-gradient(circle at 50% 49%, rgba(233,207,138,.17) 0, rgba(233,207,138,.12) 26mm, rgba(233,207,138,0) 47mm),
-  radial-gradient(ellipse 110mm 150mm at 50% 100%, rgba(122,63,110,.55), rgba(122,63,110,0)),
-  radial-gradient(ellipse 120mm 170mm at 50% 46%, #2A3274 0%, #141A44 50%, #080B22 100%);">
-  <div class="t over">DEIN PERSÖNLICHES GEBURTSHOROSKOP</div>
+  radial-gradient(circle at 74mm 104.3mm, rgba(233,207,138,.10) 0, rgba(233,207,138,.07) 30mm, rgba(233,207,138,0) 40mm),
+  url('{COVER_BG.as_uri()}');">
   <div class="t lenas">Lenas</div>
   <div class="t title">STERNENBUCH</div>
+  <div class="t over">DEIN PERSÖNLICHES GEBURTSHOROSKOP</div>
   <div class="t for">geschrieben für</div>
   <div class="t name" style="top:{name_top:.1f}mm; font-size:{size}mm">{html.escape(first_name)}</div>
   <div class="t big3">{html.escape(big3)}</div>
   <div class="t birth">{html.escape(birth.upper())}</div>
-  <div class="t by">LENA · STERNZEICHEN &amp; LIEBE</div>
 </section>"""

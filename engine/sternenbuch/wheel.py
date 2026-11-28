@@ -13,7 +13,7 @@ PLANET_GLYPHS = {"sonne": "☉", "mond": "☽", "merkur": "☿", "venus": "♀",
 ELEMENT_COLORS = ["#C9734F", "#7E9A6B", "#8FA8C8", "#5F7FA8"] * 3  # feu, terre, air, eau
 
 GOLD = "#C9A24B"
-INK = "#1B2140"
+INK = "#1C2B30"
 
 
 def render_wheel(chart: Chart, size: int = 520) -> str:
