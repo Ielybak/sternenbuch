@@ -11,7 +11,7 @@ import { loadQuiz, type QuizState } from "@/lib/store";
 import { BookCover, Glyph, Ornament, SignIcon, Wheel } from "@/components/Sky";
 import Footer from "@/components/Footer";
 import PromoBar from "@/components/PromoBar";
-import { OFFER, bookPrice, euro, promoActive } from "@/lib/offer";
+import { OFFER, PROMO, bookPrice, euro, promoActive } from "@/lib/offer";
 
 const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 const fmtDate = (d: string) => { const [y, m, day] = d.split("-").map(Number); return `${day}. ${MONTHS[m - 1]} ${y}`; };
@@ -106,7 +106,7 @@ function Result() {
           <div className="book-col"><BookCover name={name} sun={pv.sun} moon={pv.moon} asc={pv.asc} chart={chart} birth={birth} width={230} /></div>
           <p className="eyebrow c">{name}, stell dir vor</p>
           <p className="quote">Du verstehst endlich, warum du liebst, wie du liebst. Du weißt, was deine Aufgabe ist. Und du kennst die Monate, in denen 2027 der Wind auf deiner Seite steht.</p>
-          <p className="price-line">{promoActive() && <s>{euro(OFFER.book.amount)}</s>} <b>{euro(bookPrice())}</b> <span>· 15 Kapitel · rund 60 Seiten · PDF in 10 Minuten</span></p>
+          <p className="price-line">{promoActive() && <s>{euro(PROMO.ref)}</s>} <b>{euro(bookPrice())}</b> <span>· 15 Kapitel · rund 60 Seiten · PDF in 10 Minuten</span>{promoActive() && <small className="next-price">Black-Friday-Preis bis 30.11., ab 1. Dezember {euro(OFFER.book.amount)}</small>}</p>
           <a className="cta" href={offer}>Mein Sternenbuch ansehen</a>
         </section>
       </main>

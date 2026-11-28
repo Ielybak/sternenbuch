@@ -9,6 +9,7 @@ import { CONCERN_TEASERS } from "@/lib/content";
 import { COMMENTS, TIKTOK } from "@/lib/community";
 import { OFFER, PROMO, bookPrice, euro, promoActive, promoPercent } from "@/lib/offer";
 import PromoBar from "@/components/PromoBar";
+import { CommentMarquee, RotatingQuote } from "@/components/Quotes";
 import { loadQuiz, saveQuiz, type Place, type QuizState } from "@/lib/store";
 import { track } from "@/components/CookieBanner";
 import { BookCover } from "@/components/Sky";
@@ -27,7 +28,8 @@ const FAQ: [string, string][] = [
   ["Wann bekomme ich mein Buch?", "Etwa 10 Minuten nach der Bezahlung als PDF per E-Mail. Du kannst es auf dem Handy, Tablet oder Computer lesen und ausdrucken."],
   ["Ist das Buch wirklich nur für mich?", "Ja. Dein Horoskop wird auf die Minute genau mit astronomischen Ephemeriden der NASA berechnet: alle Planeten, Häuser und Aspekte. Kein Buch gleicht dem anderen."],
   ["Ich kenne mich mit Astrologie nicht aus. Ist das Buch etwas für mich?", "Gerade dann. Jeder Begriff wird in einfachen Worten erklärt, du brauchst kein Vorwissen. Du liest dein Buch wie einen persönlichen Brief."],
-  ["Wie entsteht der Text?", "Dein Horoskop wird zuerst exakt berechnet. Danach wird jedes Kapitel mit Unterstützung einer künstlichen Intelligenz geschrieben, die nach den Regeln der klassischen Astrologie arbeitet. So kann jede Planetenstellung, jedes Haus und jeder Aspekt deines Himmels gedeutet werden, statt nur dein Sternzeichen wie in einem gewöhnlichen Horoskop."],
+  ["Wie entsteht mein Buch?", "In drei Schritten. Zuerst wird dein Himmel auf die Minute genau berechnet: alle Planeten, Häuser und Aspekte, mit den astronomischen Ephemeriden der NASA. Dann wird jede einzelne Stellung nach einem festen Deutungsrahmen der klassischen Astrologie gedeutet, Kapitel für Kapitel, mit Unterstützung moderner KI. Zum Schluss wird alles zu einem gestalteten Buch von rund 60 Seiten gesetzt, mit deiner Geburtsgrafik und deinem Jahr 2027 Monat für Monat."],
+  ["Kann ich das nicht einfach einen Chatbot fragen?", "Ein Chatbot kennt deinen Himmel nicht: Er rät Planetenstellungen, verwechselt Häuser und vergisst die Aspekte. Dein Sternenbuch rechnet jede Position exakt aus deinem Geburtsmoment und Geburtsort aus, deutet sie nach festen astrologischen Regeln und verbindet alles zu einem durchgehenden Buch, das du behalten, ausdrucken und verschenken kannst."],
   ["Was, wenn ich meine Geburtszeit nicht kenne?", "Dann berechne ich dein Buch ohne Aszendent und Häuser. Sonne, Mond, alle Planeten, Aspekte und dein Jahr 2027 bleiben vollständig. Du kannst die Uhrzeit vor dem Kauf noch eintragen."],
   ["Und wenn es mir nicht gefällt?", "Schreib innerhalb von 14 Tagen eine E-Mail, und du bekommst dein Geld zurück."],
 ];
@@ -90,7 +92,6 @@ function Offer() {
     if (r.ok) router.push("/danke?gift=1"); else setMsg("Dieser Geschenk-Code ist ungültig oder wurde bereits eingelöst.");
   }
 
-  const comment = COMMENTS[0];
 
   return (
     <>
@@ -107,10 +108,7 @@ function Offer() {
               <span>{s.firstName} · {fmtDate(s.date!)}{s.time ? ` · ${s.time}` : ""} · {s.place!.name}</span>
               <a href="/?step=date">Ändern</a>
             </div>
-            <figure className="tk-quote">
-              <blockquote>„{comment.text}“</blockquote>
-              <figcaption><b>{comment.name}</b> · eine von {TIKTOK.followers} Menschen, die Lena folgen</figcaption>
-            </figure>
+            <RotatingQuote />
           </aside>
 
           <div className="offer-main">
@@ -127,12 +125,12 @@ function Offer() {
                   <div className="offer">
                     {promo && <p className="promo-tag">{PROMO.label} · −{promoPercent()} % bis 30.11.</p>}
                     <div className="offer-head"><span className="n">Lenas Sternenbuch<small>PDF · rund 60 Seiten · 15 Kapitel</small></span>
-                      <span className="p">{promo && <s>{euro(OFFER.book.amount)}</s>}{euro(book)}</span></div>
+                      <span className="p">{promo && <s>{euro(PROMO.ref)}</s>}{euro(book)}{promo && <small className="next-price">ab 1.12. {euro(OFFER.book.amount)}</small>}</span></div>
                     <ul className="ticks">
                       {teasers.map((t) => <li key={t}>{t}</li>)}
                       <li>Deine Geburtsgrafik mit allen Planeten{pv.asc ? ", Häusern" : ""} und Aspekten, verständlich erklärt</li>
                     </ul>
-                    <p className="compare">Einmalzahlung, kein Abo.{promo ? ` Danach wieder ${euro(OFFER.book.amount)} (niedrigster Preis der letzten 30 Tage).` : ""}</p>
+                    <p className="compare">Einmalzahlung, kein Abo.{promo ? ` Black-Friday-Preis bis Montag, 30.11., 23:59 Uhr. Durchgestrichen: bisheriger Preis. Ab 1. Dezember kostet das Buch ${euro(OFFER.book.amount)}.` : ""}</p>
                   </div>
 
                   <label className={`addon big ${partner ? "on" : ""}`}>
@@ -170,21 +168,9 @@ function Offer() {
 
             <section className="block">
               <h2>Das sagt Lenas Community</h2>
-              <div className="proof-stats">
-                <div><b>{TIKTOK.followers}</b><span>folgen Lena</span></div>
-                <div><b>{TIKTOK.likes}</b><span>Herzen</span></div>
-                <div><b>{TIKTOK.topViews}</b><span>Aufrufe eines Videos</span></div>
-              </div>
-              <div className="comments">
-                {COMMENTS.slice(1, 5).map((c) => (
-                  <figure className="cmt" key={c.name}>
-                    <span className="cmt-av" aria-hidden>{c.name[0]}</span>
-                    <div><blockquote>„{c.text}“</blockquote>
-                    <figcaption><b>{c.name}</b>{c.sign ? ` · ${c.sign}` : ""}</figcaption></div>
-                  </figure>
-                ))}
-              </div>
-              <p className="src-note">Echte Kommentare unter Lenas Videos auf TikTok.</p>
+              <p className="lead">Über {TIKTOK.followers} Menschen folgen Lena und ihren Deutungen. Das schreiben sie ihr:</p>
+              <CommentMarquee />
+
             </section>
 
             <section className="block">

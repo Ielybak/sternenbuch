@@ -685,3 +685,21 @@ p.sub, .hero p, .block > p.lead, .addon p, .offer .compare, .cmt figcaption, .pr
   .kasse-page .hero { margin-top: 30px; padding: 34px 24px 24px; border-radius: 26px; background: var(--glass); border: 1px solid var(--line); }
 }
 @media (min-width: 900px) { .offer-aside { top: 60px; } }
+
+/* v6.1 : prix futur, citation tournante, bandeau de commentaires */
+.next-price { display: block; margin-top: 6px; font-family: var(--sans); font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+.offer-head .p .next-price { text-align: right; }
+.price-line .next-price { margin-top: 8px; font-size: 12.5px; }
+.tk-quote.rot { position: relative; display: grid; padding-bottom: 30px; }
+.tk-quote.rot .rq { grid-area: 1 / 1; opacity: 0; transform: translateY(6px); transition: opacity .6s ease, transform .6s ease; pointer-events: none; }
+.tk-quote.rot .rq.on { opacity: 1; transform: none; pointer-events: auto; }
+.rq-dots { position: absolute; left: 18px; bottom: 12px; display: flex; gap: 5px; }
+.rq-dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(240, 236, 226, .25); transition: background .3s, width .3s; }
+.rq-dots i.on { width: 14px; border-radius: 3px; background: var(--gold); }
+.marquee { overflow: hidden; margin: 6px -20px 0; padding: 4px 0 8px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.marquee-track { display: flex; gap: 12px; width: max-content; animation: mq 60s linear infinite; padding-left: 20px; }
+.marquee:hover .marquee-track, .marquee:active .marquee-track { animation-play-state: paused; }
+.marquee .cmt { width: 270px; flex: none; }
+@keyframes mq { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } .marquee { overflow-x: auto; } }
+@media (min-width: 900px) { .marquee { margin: 6px 0 0; } .comments { display: none; } }
