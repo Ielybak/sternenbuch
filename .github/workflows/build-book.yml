@@ -35,9 +35,9 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
-          BREVO_SENDER_EMAIL: ${{ vars.BREVO_SENDER_EMAIL }}
+          BREVO_SENDER_EMAIL: contact@lenas-sternenbuch.de
           BREVO_SENDER_NAME: ${{ vars.BREVO_SENDER_NAME }}
-          SITE_URL: ${{ vars.SITE_URL }}
+          SITE_URL: https://lenas-sternenbuch.de
           ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
           # Test uniquement : mettre la variable STERNENBUCH_LANG=fr pour un texte en français.
           STERNENBUCH_LANG: ${{ vars.STERNENBUCH_LANG }}
