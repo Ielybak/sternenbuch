@@ -95,10 +95,16 @@ def fulfill(order_id: str):
     if not rows:
         raise SystemExit(f"commande introuvable : {order_id}")
     o = rows[0]
-    if o["status"] not in ("paid", "failed"):
+    # Version française de relecture : renvoyée quel que soit le statut, sans toucher à la commande.
+    review = os.environ.get("STERNENBUCH_LANG", "").lower() == "fr"
+    if not review and o["status"] not in ("paid", "failed"):
         print(f"statut {o['status']} : rien à faire")
         return
-    set_status(order_id, status="generating")
+    if review and o["status"] not in ("paid", "failed", "delivered", "generating"):
+        print(f"statut {o['status']} : commande non payée, pas de version FR")
+        return
+    if not review:
+        set_status(order_id, status="generating")
 
     bt = time.fromisoformat(o["birth_time"]) if o.get("birth_time") else None
     chart = compute_chart(date.fromisoformat(o["birth_date"]), bt, float(o["lat"]), float(o["lon"]), o.get("tz"))
@@ -112,6 +118,10 @@ def fulfill(order_id: str):
     chapters = write_book(chart, o["first_name"], o.get("concern") or "ich", transit_text(2027), partner)
     with tempfile.TemporaryDirectory() as tmp:
         pdf = render_pdf(chart, o["first_name"], chapters, Path(tmp) / "Sternenbuch.pdf", place=o.get("place"))
+        if review:
+            brevo_send(o["email"], o["first_name"], f"{o['first_name']}, ton Sternenbuch en français (relecture)",
+                       f"<p>Version française de relecture en pièce jointe.</p>", pdf)
+            return
         url = upload_pdf(order_id, pdf)
         gift_url = f"{os.environ.get('SITE_URL', '').rstrip('/')}/?gift={o['gift_code']}" if o.get("gift_code") else None
         brevo_send(o["email"], o["first_name"], f"{o['first_name']}, dein Sternenbuch ist da ✦",
@@ -127,7 +137,8 @@ if __name__ == "__main__":
     except Exception:
         traceback.print_exc()
         try:
-            set_status(oid, status="failed")
+            if os.environ.get("STERNENBUCH_LANG", "").lower() != "fr":  # une relecture FR ne touche pas à la commande
+                set_status(oid, status="failed")
             if os.environ.get("ADMIN_EMAIL"):
                 brevo_send(os.environ["ADMIN_EMAIL"], "Admin", f"Sternenbuch: Fehler bei Bestellung {oid}",
                            f"<pre>{html.escape(traceback.format_exc()[-3000:])}</pre>")

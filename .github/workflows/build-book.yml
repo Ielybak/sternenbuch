@@ -8,6 +8,10 @@ on:
       order_id:
         description: "ID de commande à (re)fabriquer"
         required: true
+      lang:
+        description: "Langue du texte : vide = allemand, fr = version française de relecture (renvoyée même si déjà livrée, sans changer le statut)"
+        required: false
+        default: ""
 
 concurrency:
   group: book-${{ github.event.client_payload.order_id || inputs.order_id }}
@@ -40,7 +44,7 @@ jobs:
           SITE_URL: https://lenas-sternenbuch.de
           ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
           # Test uniquement : mettre la variable STERNENBUCH_LANG=fr pour un texte en français.
-          STERNENBUCH_LANG: ${{ vars.STERNENBUCH_LANG }}
+          STERNENBUCH_LANG: ${{ inputs.lang || vars.STERNENBUCH_LANG }}
         run: |
           if ! echo "$ORDER_ID" | grep -Eq '^[0-9a-f-]{36}$'; then echo "order_id invalide"; exit 1; fi
           python fulfill.py "$ORDER_ID"
