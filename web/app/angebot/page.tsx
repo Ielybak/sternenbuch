@@ -125,7 +125,7 @@ function Offer() {
                   <div className="offer">
                     {promo && <p className="promo-tag">{promo.label} · nur bis {promo.untilShort}</p>}
                     <div className="offer-head"><span className="n">Lenas Sternenbuch<small>PDF · rund 60 Seiten · 15 Kapitel</small></span>
-                      <span className="p">{euro(book)}{promo && <small className="next-price">danach {euro(OFFER.book.amount)}</small>}</span></div>
+                      <span className="p">{euro(book)}{promo && <small className="next-price">ab {promo.nextFrom} {euro(OFFER.book.amount)}</small>}</span></div>
                     <ul className="ticks">
                       {teasers.map((t) => <li key={t}>{t}</li>)}
                       <li>Deine Geburtsgrafik mit allen Planeten{pv.asc ? ", Häusern" : ""} und Aspekten, verständlich erklärt</li>

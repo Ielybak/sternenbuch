@@ -21,7 +21,7 @@ export default function PromoBar() {
   return (
     <div className="promo-bar" role="status" translate="no">
       <span className="pb-tag">{c.promo.label}</span>
-      <span className="pb-txt">{euro(c.promo.book)} · danach {euro(OFFER.book.amount)}</span>
+      <span className="pb-txt">{euro(c.promo.book)} · ab {c.promo.nextFrom} {euro(OFFER.book.amount)}</span>
       <span className="pb-time" aria-label="Angebot endet in">noch <b>{c.text}</b></span>
     </div>
   );
