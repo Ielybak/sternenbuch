@@ -6,7 +6,8 @@ import { db, stripe } from "@/lib/server";
 export async function GET(req: NextRequest) {
   const sessionId = req.nextUrl.searchParams.get("session_id");
   if (!sessionId || !sessionId.startsWith("cs_")) return NextResponse.json({ error: "invalid" }, { status: 400 });
-  const s = await stripe().checkout.sessions.retrieve(sessionId);
+  const s = await stripe().checkout.sessions.retrieve(sessionId).catch(() => null);
+  if (!s) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const orderId = s.metadata?.order_id;
   let status: string | null = null, giftCode: string | null = null, downloadUrl: string | null = null;
   const sb = db();
