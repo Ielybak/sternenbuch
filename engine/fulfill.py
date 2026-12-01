@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_book import transit_text  # noqa: E402
 from sternenbuch.chart import compute_chart  # noqa: E402
 from sternenbuch.render import render_pdf  # noqa: E402
-from sternenbuch.writer import Reader, write_book  # noqa: E402
+from sternenbuch.writer import QualityHold, Reader, write_book  # noqa: E402
 
 SB = os.environ.get("SUPABASE_URL", "").rstrip("/")
 KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
@@ -122,15 +122,24 @@ def fulfill(order_id: str):
     reader = Reader(first_name=o["first_name"], birth_date=date.fromisoformat(o["birth_date"]),
                     concern=o.get("concern") or "ich", anrede=(review and os.environ.get("STERNENBUCH_ANREDE")) or o.get("anrede") or utm.get("anrede") or "n",
                     relation=o.get("relation") or utm.get("relation") or None)
-    chapters = write_book(chart, reader, transit_text(2027), partner)
+    try:
+        chapters, problems = write_book(chart, reader, transit_text(2027), partner), []
+    except QualityHold as h:
+        chapters, problems = h.chapters, h.problems
     if review:  # relecture : le texte complet dans le journal, pour vérification
         for k, v in chapters.items():
             print(f"\n===== {k} =====\n{v}")
     with tempfile.TemporaryDirectory() as tmp:
         pdf = render_pdf(chart, o["first_name"], chapters, Path(tmp) / "Sternenbuch.pdf", place=o.get("place"))
         if review:
-            brevo_send(o["email"], o["first_name"], f"{o['first_name']}, ton Sternenbuch en français (relecture)",
-                       f"<p>Version française de relecture en pièce jointe.</p>", pdf)
+            note = (f"<p><b>{len(problems)} point(s) non validé(s) par la relecture :</b></p>{_problems_html(problems)}"
+                    if problems else "<p>Relecture automatique : livre validé.</p>")
+            brevo_send(o["email"], o["first_name"], f"{o['first_name']}, ton Sternenbuch en français (relecture)"
+                       + (f" – {len(problems)} point(s) à vérifier" if problems else ""),
+                       f"<p>Version française de relecture en pièce jointe.</p>{note}", pdf)
+            return
+        if problems:
+            hold(order_id, o, pdf, problems)
             return
         url = upload_pdf(order_id, pdf)
         gift_url = f"{os.environ.get('SITE_URL', '').rstrip('/')}/?gift={o['gift_code']}" if o.get("gift_code") else None
@@ -140,10 +149,65 @@ def fulfill(order_id: str):
                delivered_at=datetime.now(timezone.utc).isoformat())
 
 
+def _problems_html(problems: list[str]) -> str:
+    return "<ul>" + "".join(f"<li>{html.escape(p)}</li>" for p in problems) + "</ul>"
+
+
+HELD = "a-valider.pdf"
+WORKFLOW_URL = "https://github.com/Ielybak/sternenbuch/actions/workflows/build-book.yml"
+
+
+def hold(order_id: str, o: dict, pdf: Path, problems: list[str]):
+    """Livre non validé : rien ne part chez le client. Le PDF est mis de côté et l'admin est prévenu."""
+    path = f"{order_id}/{HELD}"
+    _req("POST", f"{SB}/storage/v1/object/{BUCKET}/{path}", pdf.read_bytes(),
+         {"apikey": KEY, "authorization": f"Bearer {KEY}", "content-type": "application/pdf", "x-upsert": "true"})
+    set_status(order_id, status="failed")
+    print(f"[verrou] livre mis de côté, {len(problems)} problème(s)")
+    if os.environ.get("ADMIN_EMAIL"):
+        body = (f"<p>Le livre de <b>{html.escape(o['first_name'])}</b> (commande {order_id}) n'a pas passé la relecture "
+                f"automatique. <b>Il n'a pas été envoyé.</b> La page de remerciement indique au client un léger retard.</p>"
+                f"<p>Points relevés :</p>{_problems_html(problems)}"
+                f"<p>Le PDF est en pièce jointe. Deux possibilités, dans "
+                f"<a href=\"{WORKFLOW_URL}\">GitHub → Fabriquer un Sternenbuch → Run workflow</a> :</p>"
+                f"<ul><li><b>Envoyer ce PDF tel quel</b> : order_id = {order_id}, mode = livrer</li>"
+                f"<li><b>Tout réécrire</b> : order_id = {order_id}, le reste vide</li></ul>")
+        brevo_send(os.environ["ADMIN_EMAIL"], "Admin", f"Sternenbuch à valider : {o['first_name']} ({len(problems)} point(s))",
+                   body, pdf)
+
+
+def deliver_held(order_id: str):
+    """Envoie au client le PDF mis de côté par le verrou, après validation humaine."""
+    rows = sb("GET", f"/rest/v1/orders?id=eq.{order_id}&select=*")
+    if not rows:
+        raise SystemExit(f"commande introuvable : {order_id}")
+    o = rows[0]
+    if o["status"] != "failed":
+        print(f"statut {o['status']} : rien à livrer")
+        return
+    data = _req("GET", f"{SB}/storage/v1/object/{BUCKET}/{order_id}/{HELD}", None,
+                {"apikey": KEY, "authorization": f"Bearer {KEY}"})
+    utm = o.get("utm") or {}
+    anrede = o.get("anrede") or utm.get("anrede") or "n"
+    with tempfile.TemporaryDirectory() as tmp:
+        pdf = Path(tmp) / "Sternenbuch.pdf"
+        pdf.write_bytes(data)
+        url = upload_pdf(order_id, pdf)
+        gift_url = f"{os.environ.get('SITE_URL', '').rstrip('/')}/?gift={o['gift_code']}" if o.get("gift_code") else None
+        brevo_send(o["email"], o["first_name"], f"{o['first_name']}, dein Sternenbuch ist da ✦",
+                   delivery_html(o["first_name"], url, gift_url, anrede), pdf)
+    set_status(order_id, status="delivered", pdf_path=f"{BUCKET}/{order_id}/Sternenbuch.pdf",
+               delivered_at=datetime.now(timezone.utc).isoformat())
+    print("[verrou] PDF validé et envoyé au client")
+
+
 if __name__ == "__main__":
     oid = sys.argv[1]
     try:
-        fulfill(oid)
+        if os.environ.get("STERNENBUCH_MODE", "").strip().lower() == "livrer":
+            deliver_held(oid)
+        else:
+            fulfill(oid)
     except Exception:
         traceback.print_exc()
         try:

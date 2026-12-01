@@ -57,7 +57,12 @@ def main() -> None:
         from sternenbuch.writer import Reader, write_book
         reader = Reader(prof["first_name"], date.fromisoformat(prof["birth_date"]), prof.get("concern", "ich"),
                         prof.get("anrede", "n"), prof.get("relation"))
-        chapters = write_book(chart, reader, transit_text(2027))
+        from sternenbuch.writer import QualityHold
+        try:
+            chapters = write_book(chart, reader, transit_text(2027))
+        except QualityHold as h:
+            print("Relecture : problèmes non résolus\n- " + "\n- ".join(h.problems))
+            chapters = h.chapters
         md_dir = out.with_suffix("")
         md_dir.mkdir(parents=True, exist_ok=True)
         for k, v in chapters.items():

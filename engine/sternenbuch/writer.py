@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date
@@ -160,6 +161,44 @@ class RefusalError(RuntimeError):
     pass
 
 
+class QualityHold(RuntimeError):
+    """Le livre n'a pas passé la relecture : il ne doit pas partir chez le client sans validation humaine."""
+
+    def __init__(self, chapters: dict[str, str], problems: list[str]):
+        super().__init__(f"{len(problems)} problème(s) non résolu(s) après relecture")
+        self.chapters = chapters
+        self.problems = problems
+
+
+# Prix en $ par million de tokens : entrée, sortie, lecture de cache, écriture de cache (5 min).
+PRICES = {"claude-opus-5-5": (4.0, 20.0, 0.20, 5.0), "claude-sonnet-5-5": (2.0, 10.0, 0.10, 2.5)}
+
+
+class _Usage:
+    """Coût cumulé des appels API pour un livre (affiché dans le journal)."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.cost = 0.0
+        self.calls = 0
+
+    def reset(self):
+        with self.lock:
+            self.cost, self.calls = 0.0, 0
+
+    def add(self, model: str, u):
+        p_in, p_out, p_cr, p_cw = PRICES.get(model, PRICES["claude-opus-5-5"])
+        c = ((u.input_tokens or 0) * p_in + (u.output_tokens or 0) * p_out
+             + (getattr(u, "cache_read_input_tokens", 0) or 0) * p_cr
+             + (getattr(u, "cache_creation_input_tokens", 0) or 0) * p_cw) / 1e6
+        with self.lock:
+            self.cost += c
+            self.calls += 1
+
+
+USAGE = _Usage()
+
+
 def write_chapter(client: anthropic.Anthropic, chart: Chart, spec: ChapterSpec, reader: Reader,
                   extra: str = "", revise: tuple[str, list[dict]] | None = None) -> str:
     content = _user_prompt(chart, spec, reader, extra)
@@ -177,6 +216,7 @@ def write_chapter(client: anthropic.Anthropic, chart: Chart, spec: ChapterSpec, 
         messages=[{"role": "user", "content": content}],
     ) as stream:
         msg = stream.get_final_message()
+    USAGE.add(MODEL, msg.usage)
     if msg.stop_reason == "refusal":
         raise RefusalError(f"chapitre {spec.key} refusé (request {msg._request_id})")
     text = "".join(b.text for b in msg.content if b.type == "text").strip()
@@ -226,9 +266,20 @@ CHECK_SCHEMA = {
 }
 
 
+MAX_ROUNDS = 3  # réécritures maximum par chapitre
+
+
+def _parse_errors(raw: str, label: str) -> list[dict] | None:
+    try:
+        return list(json.loads(raw).get("errors", []))
+    except (ValueError, AttributeError):
+        print(f"[relecture] {label} : réponse illisible")
+        return None
+
+
 def check_chapter(client: anthropic.Anthropic, chart: Chart, spec: ChapterSpec, reader: Reader,
-                  text: str, extra: str = "") -> list[dict]:
-    """Relecture automatique : renvoie la liste des erreurs factuelles trouvées (vide si tout va bien)."""
+                  text: str, extra: str = "") -> list[dict] | None:
+    """Relecture d'un chapitre : liste des erreurs (vide = validé), None si la relecture n'a pas abouti."""
     msg = client.messages.create(
         model=CHECK_MODEL,
         max_tokens=8000,
@@ -238,50 +289,112 @@ def check_chapter(client: anthropic.Anthropic, chart: Chart, spec: ChapterSpec, 
             f"{_reader_block(reader)}\nGeburtshoroskop:\n{chart_facts(chart)}\n\n{extra}"
             f"Kapitel „{spec.title}“:\n\n{text}")}],
     )
-    raw = "".join(b.text for b in msg.content if b.type == "text")
-    try:
-        return list(json.loads(raw).get("errors", []))
-    except (ValueError, AttributeError):
-        print(f"[relecture] {spec.key} : réponse illisible, ignorée")
-        return []
+    USAGE.add(CHECK_MODEL, msg.usage)
+    return _parse_errors("".join(b.text for b in msg.content if b.type == "text"), spec.key)
 
 
 def write_checked(client: anthropic.Anthropic, chart: Chart, spec: ChapterSpec, reader: Reader,
-                  extra: str = "") -> str:
+                  extra: str = "") -> tuple[str, list[str]]:
+    """Écrit un chapitre puis boucle relecture → réécriture jusqu'à validation (MAX_ROUNDS réécritures).
+    Renvoie le texte et les problèmes restants (liste vide = chapitre validé)."""
     text = write_chapter(client, chart, spec, reader, extra)
-    try:
-        issues = check_chapter(client, chart, spec, reader, text, extra)
-    except anthropic.APIError as e:  # la relecture ne doit jamais bloquer une commande
-        print(f"[relecture] {spec.key} : indisponible ({e.__class__.__name__})")
-        return text
-    if not issues:
-        print(f"[relecture] {spec.key} : OK")
-        return text
-    for i in issues:
-        print(f"[relecture] {spec.key} : {i.get('problem', '')}")
-    text = write_chapter(client, chart, spec, reader, extra, revise=(text, issues))
-    try:
-        left = check_chapter(client, chart, spec, reader, text, extra)
-        print(f"[relecture] {spec.key} : réécrit, {len(left)} point(s) restant(s)"
-              + "".join(f"\n  - {i.get('problem', '')}" for i in left))
-    except anthropic.APIError:
-        pass
-    return text
+    for rnd in range(MAX_ROUNDS + 1):
+        try:
+            issues = check_chapter(client, chart, spec, reader, text, extra)
+        except anthropic.APIError as e:
+            issues = None
+            print(f"[relecture] {spec.key} : indisponible ({e.__class__.__name__})")
+        if issues is None:
+            return text, [f"{spec.key} : relecture impossible"]
+        if not issues:
+            print(f"[relecture] {spec.key} : validé" + (f" après {rnd} réécriture(s)" if rnd else ""))
+            return text, []
+        for i in issues:
+            print(f"[relecture] {spec.key} (tour {rnd + 1}) : {i.get('problem', '')}")
+        if rnd == MAX_ROUNDS:
+            break
+        text = write_chapter(client, chart, spec, reader, extra, revise=(text, issues))
+    return text, [f"{spec.key} : {i.get('problem', '')} (« {i.get('quote', '')} »)" for i in issues]
+
+
+BOOK_CHECK_SYSTEM = CHECK_SYSTEM.replace("Du prüfst EIN Kapitel", "Du prüfst das GANZE Buch (alle Kapitel)") + """
+Prüfe zusätzlich die Stimmigkeit zwischen den Kapiteln: dieselbe Position, dasselbe Haus und derselbe Aspekt
+müssen überall gleich beschrieben sein; die Anrede bleibt im ganzen Buch dieselbe; keine Kapitel widersprechen
+sich in Tatsachen. Gib bei jedem Fehler im Feld „chapter“ den Schlüssel des Kapitels an, das geändert werden muss."""
+
+
+def check_book(client: anthropic.Anthropic, chart: Chart, reader: Reader, chapters: dict[str, str],
+               titles: dict[str, str]) -> list[dict] | None:
+    """Relecture finale du livre entier par le modèle principal (cohérence entre chapitres)."""
+    schema = json.loads(json.dumps(CHECK_SCHEMA))
+    item = schema["properties"]["errors"]["items"]
+    item["properties"]["chapter"] = {"type": "string", "enum": list(chapters)}
+    item["required"] = ["chapter", "quote", "problem", "fix"]
+    book = "\n\n".join(f"===== Kapitel {k} ({titles.get(k, k)}) =====\n{v}" for k, v in chapters.items())
+    with client.messages.stream(
+        model=MODEL,
+        max_tokens=16000,
+        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": schema}},
+        system=BOOK_CHECK_SYSTEM,
+        messages=[{"role": "user", "content": (
+            f"{_reader_block(reader)}\nGeburtshoroskop:\n{chart_facts(chart)}\n\n{book}")}],
+    ) as stream:
+        msg = stream.get_final_message()
+    USAGE.add(MODEL, msg.usage)
+    return _parse_errors("".join(b.text for b in msg.content if b.type == "text"), "livre")
 
 
 def write_book(chart: Chart, reader: Reader, transit_text: str = "",
                partner: tuple[str, Chart] | None = None, workers: int = 5) -> dict[str, str]:
+    """Écrit le livre et le fait valider. Lève QualityHold si des problèmes restent après la boucle."""
     client = anthropic.Anthropic(max_retries=4)
-    specs = chapters_for(chart, partner is not None)
+    specs = {s.key: s for s in chapters_for(chart, partner is not None)}
+    extras: dict[str, str] = {}
+    if "jahr" in specs:
+        extras["jahr"] = f"Transite 2027 (Mitte jedes Monats):\n{transit_text}\n\n"
+    if "partner" in specs and partner:
+        extras["partner"] = (f"Mensch an der Seite (Geschlecht unbekannt): {partner[0]}\n"
+                             f"Geburtshoroskop von {partner[0]}:\n{chart_facts(partner[1])}\n\n")
 
-    def job(spec: ChapterSpec) -> tuple[str, str]:
-        extra = ""
-        if spec.key == "jahr":
-            extra = f"Transite 2027 (Mitte jedes Monats):\n{transit_text}\n\n"
-        elif spec.key == "partner" and partner:
-            extra = (f"Mensch an der Seite (Geschlecht unbekannt): {partner[0]}\n"
-                     f"Geburtshoroskop von {partner[0]}:\n{chart_facts(partner[1])}\n\n")
-        return spec.key, write_checked(client, chart, spec, reader, extra)
+    def job(spec: ChapterSpec) -> tuple[str, tuple[str, list[str]]]:
+        return spec.key, write_checked(client, chart, spec, reader, extras.get(spec.key, ""))
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        return dict(pool.map(job, specs))
+        results = dict(pool.map(job, specs.values()))
+    chapters = {k: results[k][0] for k in specs}
+    problems = [p for k in specs for p in results[k][1]]
+
+    # Relecture finale du livre entier : jusqu'à 2 tours de corrections.
+    titles = {k: s.title for k, s in specs.items()}
+    for rnd in range(3):
+        try:
+            errors = check_book(client, chart, reader, chapters, titles)
+        except anthropic.APIError as e:
+            print(f"[relecture livre] indisponible ({e.__class__.__name__})")
+            errors = None
+        if errors is None:
+            problems.append("livre : relecture finale impossible")
+            break
+        if not errors:
+            print("[relecture livre] validé" + (f" après {rnd} tour(s) de corrections" if rnd else ""))
+            break
+        for e in errors:
+            print(f"[relecture livre] (tour {rnd + 1}) {e.get('chapter')} : {e.get('problem', '')}")
+        if rnd == 2:
+            problems += [f"livre/{e.get('chapter')} : {e.get('problem', '')} (« {e.get('quote', '')} »)" for e in errors]
+            break
+        by_ch: dict[str, list[dict]] = {}
+        for e in errors:
+            if e.get("chapter") in specs:
+                by_ch.setdefault(e["chapter"], []).append(e)
+
+        def fix(k: str) -> tuple[str, str]:
+            return k, write_chapter(client, chart, specs[k], reader, extras.get(k, ""), revise=(chapters[k], by_ch[k]))
+
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            chapters.update(dict(pool.map(fix, by_ch)))
+
+    print(f"[coût] {USAGE.calls} appels API, environ {USAGE.cost:.2f} $ pour ce livre")
+    if problems:
+        raise QualityHold(chapters, problems)
+    return chapters
