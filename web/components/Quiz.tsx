@@ -68,6 +68,12 @@ export default function Quiz({ giftCode }: { giftCode?: string }) {
         <div className="progress" aria-hidden>{STEPS.map((x, i) => <i key={x} className={i <= idx ? "on" : ""} />)}</div>
       </div>
 
+      {giftCode && step === "sign" && (
+        <div className="gift-welcome" role="note">
+          <b>Ein Geschenk für dich ✦</b>
+          <span>Jemand, der dich gern hat, schenkt dir ein persönliches Sternenbuch. Beantworte ein paar kurze Fragen, dann schreibe ich es nur für dich.</span>
+        </div>
+      )}
       {step === "sign" && <SignStep s={s} onPick={(sign) => { set({ sign }); next(); }} />}
       {step === "date" && <DateStep s={s} set={set} next={next} />}
       {step === "time" && <TimeStep s={s} set={set} next={next} />}

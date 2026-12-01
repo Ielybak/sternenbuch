@@ -751,3 +751,6 @@ html, body { overflow-x: hidden; }
 .dk-help { margin-top: 22px; }
 .dk-help a { color: var(--gold); }
 .dk-hero h1, .dk-hero .sub, .dk-sign { text-shadow: 0 2px 14px rgba(5, 8, 20, .85); }
+.gift-welcome { max-width: 520px; margin: 12px auto 0; padding: 14px 16px; border: 1px solid var(--gold); border-radius: 16px; background: rgba(16, 25, 52, .82); display: grid; gap: 4px; text-align: center; }
+.gift-welcome b { color: var(--gold); font-family: var(--serif); font-size: 20px; }
+.gift-welcome span { color: var(--cream); font-size: 14.5px; line-height: 1.45; }
