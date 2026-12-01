@@ -348,6 +348,7 @@ def write_book(chart: Chart, reader: Reader, transit_text: str = "",
                partner: tuple[str, Chart] | None = None, workers: int = 5) -> dict[str, str]:
     """Écrit le livre et le fait valider. Lève QualityHold si des problèmes restent après la boucle."""
     client = anthropic.Anthropic(max_retries=4)
+    USAGE.reset()
     specs = {s.key: s for s in chapters_for(chart, partner is not None)}
     extras: dict[str, str] = {}
     if "jahr" in specs:
@@ -363,6 +364,7 @@ def write_book(chart: Chart, reader: Reader, transit_text: str = "",
         results = dict(pool.map(job, specs.values()))
     chapters = {k: results[k][0] for k in specs}
     problems = [p for k in specs for p in results[k][1]]
+    print(f"[coût] chapitres écrits et relus : environ {USAGE.cost:.2f} $")
 
     # Relecture finale du livre entier : jusqu'à 2 tours de corrections.
     titles = {k: s.title for k, s in specs.items()}
