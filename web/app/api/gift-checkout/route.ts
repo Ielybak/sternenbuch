@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import type Stripe from "stripe";
-import { db, stripe, siteUrl, MANAGED_PAYMENTS } from "@/lib/server";
+import { db, insertOrder, stripe, siteUrl, MANAGED_PAYMENTS } from "@/lib/server";
 import { OFFER, TEST_PRICE } from "@/lib/offer";
 
 const TAX_CODE = "txcd_10302000";
@@ -26,9 +26,10 @@ export async function POST(req: NextRequest) {
   const isTest = o.utm?.test_order === "1";
   const price = isTest ? TEST_PRICE : OFFER.gift.amount;
   const orderId = randomUUID();
-  const { error } = await sb.from("orders").insert({
+  const { error } = await insertOrder(sb, {
     id: orderId, status: "pending", email: o.email, first_name: o.first_name, birth_date: o.birth_date, birth_time: o.birth_time,
     place: o.place, country: o.country, lat: o.lat, lon: o.lon, tz: o.tz, concern: o.concern,
+    anrede: o.anrede ?? o.utm?.anrede ?? "n",
     gift: true, amount: price, utm: { ...(o.utm ?? {}), gift_only: "1", parent_order: parentId },
   });
   if (error) { console.error("gift order insert", error); return NextResponse.json({ error: "db" }, { status: 500 }); }

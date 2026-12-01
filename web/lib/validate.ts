@@ -25,3 +25,12 @@ export function cleanConcern(c: unknown): ConcernKey {
 import { validEmail } from "./email";
 export const isEmail = (e: unknown): e is string => validEmail(e);
 export const isUuid = (s: unknown): s is string => typeof s === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+
+// Comment Lena s'adresse à la personne (accords grammaticaux du livre et des e-mails).
+export type Anrede = "w" | "m" | "n";
+export const cleanAnrede = (a: unknown): Anrede => (a === "w" || a === "m" || a === "n" ? a : "n");
+export type Relation = "paar" | "single" | "getrennt" | "kompliziert";
+export const cleanRelation = (r: unknown): Relation | null =>
+  r === "paar" || r === "single" || r === "getrennt" || r === "kompliziert" ? r : null;
+/** Salutation allemande selon l'Anrede : Liebe Anna / Lieber Jonas / Hallo Sam. */
+export const greet = (name: string, a?: unknown) => `${a === "w" ? "Liebe" : a === "m" ? "Lieber" : "Hallo"} ${name}`;

@@ -14,6 +14,7 @@ export interface QuizState {
   relation?: "paar" | "single" | "getrennt" | "kompliziert";
   timeLater?: boolean;   // « je cherche l'heure » : relance par e-mail
   firstName?: string;
+  anrede?: "w" | "m" | "n"; // comment Lena s'adresse à la personne
   email?: string;
   newsletter?: boolean;
   leadId?: string;

@@ -40,6 +40,11 @@ create table if not exists public.orders (
   lead_id uuid references public.leads(id),
   utm jsonb
 );
+-- 2026-12 : comment Lena s'adresse à la personne (w | m | n) et situation amoureuse du quiz.
+-- Tant que ces colonnes n'existent pas, le site range ces deux valeurs dans utm (voir insertOrder).
+alter table public.orders add column if not exists anrede text check (anrede in ('w','m','n'));
+alter table public.orders add column if not exists relation text;
+
 create index if not exists orders_status_idx on public.orders (status);
 
 -- Accès uniquement par la clé service (serveur et worker). Aucun accès public.

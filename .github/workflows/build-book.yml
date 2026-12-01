@@ -12,6 +12,10 @@ on:
         description: "Langue du texte : vide = allemand, fr = version française de relecture (renvoyée même si déjà livrée, sans changer le statut)"
         required: false
         default: ""
+      anrede:
+        description: "Relecture FR uniquement : forcer l'Anrede (w = femme, m = homme, n = neutre). Vide = celle de la commande"
+        required: false
+        default: ""
 
 concurrency:
   group: book-${{ github.event.client_payload.order_id || inputs.order_id }}
@@ -36,6 +40,7 @@ jobs:
         env:
           ORDER_ID: ${{ github.event.client_payload.order_id || inputs.order_id }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          STERNENBUCH_ANREDE: ${{ inputs.anrede }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}

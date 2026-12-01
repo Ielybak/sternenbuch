@@ -27,6 +27,12 @@ const RELATIONS = [
   { key: "kompliziert", label: "Es ist kompliziert", hint: "ein Mensch, der mich beschäftigt" },
 ] as const;
 
+const ANREDE = [
+  { key: "w", label: "als Frau" },
+  { key: "m", label: "als Mann" },
+  { key: "n", label: "neutral" },
+] as const;
+
 const Back = () => <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M10 3 5 8l5 5" /></svg>;
 
 export default function Quiz({ giftCode }: { giftCode?: string }) {
@@ -268,7 +274,8 @@ function Choice({ title, sub, items, value, onPick }: { title: string; sub: stri
 
 function NameStep({ s, set, next }: { s: QuizState; set: (p: Partial<QuizState>) => void; next: () => void }) {
   const [n, setN] = useState(s.firstName || "");
-  const ok = /^[\p{L}\p{M}' .-]{1,40}$/u.test(n.trim());
+  const [a, setA] = useState<QuizState["anrede"]>(s.anrede);
+  const ok = /^[\p{L}\p{M}' .-]{1,40}$/u.test(n.trim()) && !!a;
   const input = s.date && s.place ? { date: s.date, time: s.time ?? null, lat: s.place.lat, lon: s.place.lon } : null;
   const pv = useMemo(() => input ? preview(input) : null, [s.date, s.time, s.place]); // eslint-disable-line react-hooks/exhaustive-deps
   const chart = useMemo(() => input ? skyChart(input) : null, [s.date, s.time, s.place]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -279,8 +286,14 @@ function NameStep({ s, set, next }: { s: QuizState; set: (p: Partial<QuizState>)
       <div style={{ margin: "0 0 26px" }}><BookCover name={n.trim() || undefined} sun={pv?.sun} moon={pv?.moon} asc={pv?.asc} chart={chart} birth={s.date ? `${fmtDate(s.date)} · ${s.place?.name ?? ""}` : undefined} width={170} /></div>
       <label className="field-lbl" htmlFor="fn">Vorname</label>
       <input id="fn" type="text" autoComplete="given-name" value={n} maxLength={40} placeholder="Dein Vorname" onChange={(e) => setN(e.target.value)} />
+      <p className="field-lbl" id="anrede-lbl" style={{ marginTop: 20 }}>Wie darf ich dich in deinem Buch ansprechen?</p>
+      <div className="anrede" role="radiogroup" aria-labelledby="anrede-lbl">
+        {ANREDE.map((o) => (
+          <button key={o.key} type="button" role="radio" aria-checked={a === o.key} className={`pill ${a === o.key ? "sel" : ""}`} onClick={() => setA(o.key)}>{o.label}</button>
+        ))}
+      </div>
       <div className="spacer" />
-      <button className="cta" disabled={!ok} onClick={() => { set({ firstName: n.trim() }); next(); }}>Weiter</button>
+      <button className="cta" disabled={!ok} onClick={() => { set({ firstName: n.trim(), anrede: a }); next(); }}>Weiter</button>
     </div>
   );
 }
@@ -322,7 +335,7 @@ function EmailStep({ s, set, giftCode, onDone }: { s: QuizState; set: (p: Partia
     setBusy(true); setErr("");
     const r = await fetch("/api/lead", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ firstName: s.firstName, date: s.date, time: s.time ?? null, place: s.place, concern: s.concern,
-        email: normEmail(email), newsletter: nl, utm: s.utm, gift: giftCode ?? null }) }).catch(() => null);
+        anrede: s.anrede, email: normEmail(email), newsletter: nl, utm: s.utm, gift: giftCode ?? null }) }).catch(() => null);
     if (!r || !r.ok) { setErr("Diese E-Mail-Adresse konnte nicht gespeichert werden. Bitte prüfe die Schreibweise."); setBusy(false); return; }
     const j = await r.json();
     set({ email: normEmail(email), newsletter: nl, leadId: j.leadId ?? undefined });

@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_book import transit_text  # noqa: E402
 from sternenbuch.chart import compute_chart  # noqa: E402
 from sternenbuch.render import render_pdf  # noqa: E402
-from sternenbuch.writer import write_book  # noqa: E402
+from sternenbuch.writer import Reader, write_book  # noqa: E402
 
 SB = os.environ.get("SUPABASE_URL", "").rstrip("/")
 KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
@@ -59,7 +59,10 @@ def upload_pdf(order_id: str, pdf: Path) -> str:
     return f"{SB}/storage/v1{signed['signedURL']}"
 
 
-def delivery_html(name: str, url: str, gift_url: str | None) -> str:
+GREET = {"w": "Liebe", "m": "Lieber", "n": "Hallo"}
+
+
+def delivery_html(name: str, url: str, gift_url: str | None, anrede: str = "n") -> str:
     n = html.escape(name)
     btn = (f'<p style="text-align:center;margin:26px 0"><a href="{url}" style="background:#D1B059;color:#0E1230;'
            f'text-decoration:none;padding:14px 28px;border-radius:999px;font-family:Arial,sans-serif;font-weight:bold;'
@@ -71,7 +74,7 @@ def delivery_html(name: str, url: str, gift_url: str | None) -> str:
 <table role="presentation" width="560" style="max-width:560px;width:100%;background:#F7F2E8;border-radius:14px">
 <tr><td style="background:#0E1230;padding:22px;text-align:center;color:#E2C56B;font-size:22px">✦ Lenas Sternenbuch ✦</td></tr>
 <tr><td style="padding:28px 30px;color:#1B2140;font-size:16px;line-height:1.6">
-<p>Liebe {n},</p>
+<p>{GREET.get(anrede, "Hallo")} {n},</p>
 <p>dein Sternenbuch ist fertig. Ich habe jedes Kapitel aus deinem persönlichen Geburtshimmel geschrieben.
 Du findest es im Anhang und hier zum Herunterladen (der Link ist 30 Tage gültig):</p>{btn}
 <p>Mein Tipp: Lies zuerst die Kapitel über Sonne, Mond und Aszendent. Und nimm dir für dein Herzensthema einen ruhigen Abend.</p>
@@ -115,7 +118,11 @@ def fulfill(order_id: str):
         pl = p.get("place") or {"lat": o["lat"], "lon": o["lon"]}
         partner = (p["firstName"], compute_chart(date.fromisoformat(p["date"]), pt, float(pl["lat"]), float(pl["lon"])))
 
-    chapters = write_book(chart, o["first_name"], o.get("concern") or "ich", transit_text(2027), partner)
+    utm = o.get("utm") or {}
+    reader = Reader(first_name=o["first_name"], birth_date=date.fromisoformat(o["birth_date"]),
+                    concern=o.get("concern") or "ich", anrede=(review and os.environ.get("STERNENBUCH_ANREDE")) or o.get("anrede") or utm.get("anrede") or "n",
+                    relation=o.get("relation") or utm.get("relation") or None)
+    chapters = write_book(chart, reader, transit_text(2027), partner)
     with tempfile.TemporaryDirectory() as tmp:
         pdf = render_pdf(chart, o["first_name"], chapters, Path(tmp) / "Sternenbuch.pdf", place=o.get("place"))
         if review:
@@ -125,7 +132,7 @@ def fulfill(order_id: str):
         url = upload_pdf(order_id, pdf)
         gift_url = f"{os.environ.get('SITE_URL', '').rstrip('/')}/?gift={o['gift_code']}" if o.get("gift_code") else None
         brevo_send(o["email"], o["first_name"], f"{o['first_name']}, dein Sternenbuch ist da ✦",
-                   delivery_html(o["first_name"], url, gift_url), pdf)
+                   delivery_html(o["first_name"], url, gift_url, reader.anrede), pdf)
     set_status(order_id, status="delivered", pdf_path=f"{BUCKET}/{order_id}/Sternenbuch.pdf",
                delivered_at=datetime.now(timezone.utc).isoformat())
 

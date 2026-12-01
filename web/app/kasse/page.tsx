@@ -35,7 +35,7 @@ export default function Kasse() {
   const fetchClientSecret = useCallback(async () => {
     const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ firstName: s!.firstName, date: s!.date, time: s!.time ?? null, place: s!.place, concern: s!.concern,
-        email: s!.email, partner: s!.partner ?? null, gift, waiver: true, leadId: s!.leadId, utm: s!.utm, code: s!.code }) });
+        email: s!.email, anrede: s!.anrede, relation: s!.relation, partner: s!.partner ?? null, gift, waiver: true, leadId: s!.leadId, utm: s!.utm, code: s!.code }) });
     if (!r.ok) {
       const j = await r.json().catch(() => ({}));
       if (j.error === "email" || j.error === "invalid") { setEditMail(true); setErr("Bitte prüfe deine E-Mail-Adresse. Dorthin schicke ich dein Buch."); }

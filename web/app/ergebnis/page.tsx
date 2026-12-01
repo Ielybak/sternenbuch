@@ -8,6 +8,7 @@ import { skyChart } from "@/lib/chart";
 import { MOON_LINE, SUN_TRAITS } from "@/lib/content";
 import { benefits, IN_SIGN, ELEMENT } from "@/lib/teasers";
 import { loadQuiz, type QuizState } from "@/lib/store";
+import { greet } from "@/lib/validate";
 import { BookCover, Glyph, Ornament, SignIcon, Wheel } from "@/components/Sky";
 import Footer from "@/components/Footer";
 import PromoBar from "@/components/PromoBar";
@@ -93,7 +94,7 @@ function Result() {
           <div className="letter">
             <img className="lena-arch letter-lena" src="/art/lena-arch.jpg" alt="" width={640} height={720} loading="lazy" />
             <h3>Ein Brief an dich</h3>
-            <p>Liebe {name},</p>
+            <p>{greet(name, s.anrede)},</p>
             <p>als du geboren wurdest, stand die Sonne {IN_SIGN[pv.sun]} und der Mond {IN_SIGN[pv.moon]}{pv.asc ? `, während am östlichen Horizont das Zeichen ${pv.asc} aufstieg` : ""}. Dein Element ist {ELEM_ART[ELEMENT[pv.sun]]}.</p>
             <p>{t1}: So erleben dich viele Menschen. {t2}. Und doch ist das nur ein Teil von dir. {MOON_LINE[pv.moon]}</p>
             <p className="blur" aria-hidden>Genau hier beginnt deine Geschichte. In deinem Himmel gibt es eine Spannung, die dich seit Jahren begleitet, zwischen dem, was du für andere bist, und dem, was du dir selbst wünschst.</p>

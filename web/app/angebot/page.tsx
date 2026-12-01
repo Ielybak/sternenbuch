@@ -87,7 +87,7 @@ function Offer() {
   async function redeem() {
     setBusy(true); setMsg("");
     const r = await fetch("/api/redeem", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ code: gift, firstName: s!.firstName, date: s!.date, time: s!.time ?? null, place: s!.place, concern: s!.concern, email: s!.email }) });
+      body: JSON.stringify({ code: gift, firstName: s!.firstName, date: s!.date, time: s!.time ?? null, place: s!.place, concern: s!.concern, email: s!.email, anrede: s!.anrede, relation: s!.relation }) });
     setBusy(false);
     if (r.ok) router.push("/danke?gift=1"); else setMsg("Dieser Geschenk-Code ist ungültig oder wurde bereits eingelöst.");
   }

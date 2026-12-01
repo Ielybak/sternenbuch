@@ -30,10 +30,10 @@ export async function POST(req: NextRequest) {
         // Cadeau acheté seul : rien à fabriquer, on envoie le lien cadeau.
         const { data } = await sb.from("orders")
           .update({ status: "delivered", paid_at: new Date().toISOString(), delivered_at: new Date().toISOString(), amount_paid: s.amount_total, gift_code: giftCode })
-          .eq("id", orderId).eq("status", "pending").select("email, first_name");
+          .eq("id", orderId).eq("status", "pending").select("*");
         if (data && data.length && giftCode) {
           const name = data[0].first_name as string;
-          await brevoSend(data[0].email as string, name, "Dein Geschenk-Link für ein Sternenbuch ✦", giftLinkEmail(name, `${siteUrl()}/?gift=${giftCode}`));
+          await brevoSend(data[0].email as string, name, "Dein Geschenk-Link für ein Sternenbuch ✦", giftLinkEmail(name, `${siteUrl()}/?gift=${giftCode}`, data[0].anrede ?? data[0].utm?.anrede));
         }
         return NextResponse.json({ received: true });
       }

@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
 
   const offerUrl = `${siteUrl()}/ergebnis`;
   await brevoSend(body.email, birth.firstName, `${birth.firstName}, dein Sternenprofil ist da ✦`,
-    miniProfileEmail(birth.firstName, pv.sun, pv.moon, pv.asc, offerUrl));
+    miniProfileEmail(birth.firstName, pv.sun, pv.moon, pv.asc, offerUrl, body.anrede));
   if (newsletter) {
     await brevoDoubleOptIn(body.email.toLowerCase(), {
       VORNAME: birth.firstName, SONNE: pv.sun, MOND: pv.moon, ASZENDENT: pv.asc ?? "", HERZENSTHEMA: concern,

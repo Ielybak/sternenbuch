@@ -6,10 +6,10 @@ from dataclasses import dataclass
 from .chart import Chart, ELEMENTS, MODES, SIGNS
 
 CONCERNS = {
-    "liebe": "die Liebe (eine Beziehung, ein Mann, eine Trennung oder die Frage, ob jemand zurückkommt)",
+    "liebe": "die Liebe (eine Beziehung, ein Mensch, eine Trennung oder die Frage, ob jemand zurückkommt)",
     "familie": "die Familie (Kinder, Eltern, alte Muster, Zusammenhalt)",
     "neuanfang": "einen Neuanfang (Beruf, Wohnort, Lebensphase, Mut zur Veränderung)",
-    "ich": "sich selbst (Selbstwert, innere Ruhe, wer sie wirklich ist)",
+    "ich": "sich selbst (Selbstwert, innere Ruhe, wer man wirklich ist)",
 }
 
 
@@ -71,6 +71,13 @@ def chart_facts(chart: Chart) -> str:
     names = {k: p.name for k, p in chart.points.items()}
     lines.append("- Wichtigste Aspekte (engster zuerst): " + "; ".join(
         f"{names[a.a]} {a.kind} {names[a.b]} (Orbis {a.orb}°)" for a in chart.aspects[:14]))
+    per_el: dict[str, list[str]] = {e: [] for e in ["Feuer", "Erde", "Luft", "Wasser"]}
+    for k, pt in chart.points.items():
+        if k not in ("asc", "mc", "mondknoten"):
+            per_el[ELEMENTS[pt.sign_index]].append(pt.name)
+    lines.append("- Planeten je Element (alle zehn Planeten): " + "; ".join(
+        f"{e}: {', '.join(v) if v else 'keiner'}" for e, v in per_el.items()))
     bal = chart.element_balance()
-    lines.append("- Elementverteilung (gewichtet): " + ", ".join(f"{k} {v}" for k, v in bal.items()))
+    lines.append("- Elementverteilung, gewichtet (nur Sonne, Mond, Aszendent, Merkur bis Saturn; Uranus, Neptun "
+                 "und Pluto zählen als Generationsplaneten nicht mit): " + ", ".join(f"{k} {v}" for k, v in bal.items()))
     return "\n".join(lines)

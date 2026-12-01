@@ -48,7 +48,7 @@ function GiftOffer({ sessionId }: { sessionId: string }) {
     <section className="card dk-offer">
       <p className="eyebrow">Weihnachten steht vor der Tür</p>
       <h2>Verschenke ein Sternenbuch</h2>
-      <p>Für deine Schwester, deine Mutter, deine beste Freundin: Du bekommst sofort einen persönlichen Geschenk-Link. Die beschenkte Person gibt selbst ihre Geburtsdaten ein und erhält ihr eigenes, persönlich berechnetes Buch.</p>
+      <p>Für deine Mutter, deine Schwester oder deinen besten Freund: Du bekommst sofort einen persönlichen Geschenk-Link. Die beschenkte Person gibt selbst ihre Geburtsdaten ein und erhält ihr eigenes, persönlich berechnetes Buch.</p>
       <ul className="ticks">
         <li>Sofort per E-Mail, perfekt auch für Last-Minute-Geschenke</li>
         <li>Rund 60 Seiten, ganz auf ihren Himmel zugeschnitten</li>

@@ -20,6 +20,19 @@ export function db(): SupabaseClient | null {
   return _sb;
 }
 
+/**
+ * Insère une commande. Si les colonnes anrede/relation n'existent pas encore dans la base
+ * (migration pas encore passée), elles sont rangées dans utm et l'insertion est retentée.
+ */
+export async function insertOrder(sb: SupabaseClient, row: Record<string, any>) {
+  let { error } = await sb.from("orders").insert(row);
+  if (error && error.code === "PGRST204" && ("anrede" in row || "relation" in row)) {
+    const { anrede, relation, ...rest } = row;
+    ({ error } = await sb.from("orders").insert({ ...rest, utm: { ...(rest.utm ?? {}), anrede, relation: relation ?? "" } }));
+  }
+  return { error };
+}
+
 // ---------- Brevo ----------
 async function brevo(path: string, body: unknown) {
   if (!process.env.BREVO_API_KEY) return null;

@@ -754,3 +754,11 @@ html, body { overflow-x: hidden; }
 .gift-welcome { max-width: 520px; margin: 12px auto 0; padding: 14px 16px; border: 1px solid var(--gold); border-radius: 16px; background: rgba(16, 25, 52, .82); display: grid; gap: 4px; text-align: center; }
 .gift-welcome b { color: var(--gold); font-family: var(--serif); font-size: 20px; }
 .gift-welcome span { color: var(--cream); font-size: 14.5px; line-height: 1.45; }
+
+/* Quiz : choix de l'Anrede (étape prénom) */
+.anrede { display: flex; gap: 8px; flex-wrap: wrap; }
+.anrede .pill { flex: 1 1 0; min-width: 92px; background: rgba(24, 24, 62, .62); border: 1px solid var(--line); color: var(--cream);
+  border-radius: 999px; padding: 11px 14px; font-family: var(--sans); font-size: 15px; cursor: pointer; transition: border-color .15s, background .15s; }
+.anrede .pill:hover { border-color: var(--gold); }
+.anrede .pill.sel { border-color: var(--gold); background: rgba(209, 176, 89, .16); color: var(--gold2, #E6C981); }
+.anrede .pill:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }

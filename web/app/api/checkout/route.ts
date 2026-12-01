@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import type Stripe from "stripe";
-import { db, stripe, siteUrl, MANAGED_PAYMENTS } from "@/lib/server";
-import { cleanBirth, cleanConcern, isEmail, isUuid } from "@/lib/validate";
+import { db, insertOrder, stripe, siteUrl, MANAGED_PAYMENTS } from "@/lib/server";
+import { cleanAnrede, cleanBirth, cleanConcern, cleanRelation, isEmail, isUuid } from "@/lib/validate";
 import { normEmail } from "@/lib/email";
 import { OFFER, TEST_PRICE, bookPrice, currentPromo } from "@/lib/offer";
 import { localToUtc } from "@/lib/astro";
@@ -50,12 +50,13 @@ export async function POST(req: NextRequest) {
       id: orderId, status: "pending", email, first_name: birth.firstName,
       birth_date: birth.date, birth_time: birth.time, place: birth.place.name, country: birth.place.country,
       lat: birth.place.lat, lon: birth.place.lon, tz, concern, partner, gift: withGift, amount,
+      anrede: cleanAnrede(body.anrede), relation: cleanRelation(body.relation),
       waiver_at: new Date().toISOString(), lead_id: isUuid(body.leadId) ? body.leadId : null,
       utm: isTest ? { ...(body.utm ?? {}), test_order: "1" } : body.utm ?? null,
     };
-    let { error } = await sb.from("orders").insert(row);
+    let { error } = await insertOrder(sb, row);
     // contact inconnu (ancien identifiant resté dans le navigateur) : on garde la commande sans le lien
-    if (error && row.lead_id) ({ error } = await sb.from("orders").insert({ ...row, lead_id: null }));
+    if (error && row.lead_id) ({ error } = await insertOrder(sb, { ...row, lead_id: null }));
     if (error) { console.error("order insert", error); return NextResponse.json({ error: "db" }, { status: 500 }); }
   }
 

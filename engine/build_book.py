@@ -7,7 +7,8 @@ Usage :
       → utilise des textes déjà écrits (un fichier .md par chapitre), sans appel API.
 
 Profil JSON : first_name, birth_date (AAAA-MM-JJ), birth_time (HH:MM ou null), lat, lon, concern
-(liebe | familie | neuanfang | ich), tz (optionnel, sinon déduit des coordonnées).
+(liebe | familie | neuanfang | ich), tz (optionnel, sinon déduit des coordonnées),
+anrede (w | m | n, défaut n), relation (paar | single | getrennt | kompliziert, optionnel).
 """
 from __future__ import annotations
 
@@ -53,8 +54,10 @@ def main() -> None:
         chapters = {s.key: (d / f"{s.key}.md").read_text(encoding="utf-8")
                     for s in chapters_for(chart) if (d / f"{s.key}.md").exists()}
     else:
-        from sternenbuch.writer import write_book
-        chapters = write_book(chart, prof["first_name"], prof.get("concern", "ich"), transit_text(2027))
+        from sternenbuch.writer import Reader, write_book
+        reader = Reader(prof["first_name"], date.fromisoformat(prof["birth_date"]), prof.get("concern", "ich"),
+                        prof.get("anrede", "n"), prof.get("relation"))
+        chapters = write_book(chart, reader, transit_text(2027))
         md_dir = out.with_suffix("")
         md_dir.mkdir(parents=True, exist_ok=True)
         for k, v in chapters.items():
