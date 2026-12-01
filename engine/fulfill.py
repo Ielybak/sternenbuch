@@ -123,6 +123,9 @@ def fulfill(order_id: str):
                     concern=o.get("concern") or "ich", anrede=(review and os.environ.get("STERNENBUCH_ANREDE")) or o.get("anrede") or utm.get("anrede") or "n",
                     relation=o.get("relation") or utm.get("relation") or None)
     chapters = write_book(chart, reader, transit_text(2027), partner)
+    if review:  # relecture : le texte complet dans le journal, pour vérification
+        for k, v in chapters.items():
+            print(f"\n===== {k} =====\n{v}")
     with tempfile.TemporaryDirectory() as tmp:
         pdf = render_pdf(chart, o["first_name"], chapters, Path(tmp) / "Sternenbuch.pdf", place=o.get("place"))
         if review:

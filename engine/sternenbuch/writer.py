@@ -196,12 +196,18 @@ des Geburtshoroskops und die Angaben zur lesenden Person. Melde nur echte, nachp
 5. Aussagen, die nicht zum Alter passen (Lebensphase, „in deinem Alter“, falsch berechnete Saturn-Rückkehr).
 6. Erfundene Lebensumstände als Tatsache (Kinder, Ehe, Beruf, Wohnort), die nicht als Möglichkeit formuliert sind.
 Deutungen, Bilder, Stil und astrologische Interpretationen sind KEINE Fehler. Im Zweifel nicht melden.
-Antworte nur mit dem JSON-Objekt."""
+Vorgehen: Notiere deine Prüfung kurz im Feld „notes“. In „errors“ kommt AUSSCHLIESSLICH, was nach deiner
+Prüfung tatsächlich falsch ist und im Text geändert werden muss. Was stimmt, gehört nie in „errors“.
+Ist alles korrekt, ist „errors“ eine leere Liste. Antworte nur mit dem JSON-Objekt."""
+if FR:
+    CHECK_SYSTEM += ("\nDer Kapiteltext ist absichtlich auf Französisch (Testmodus). Die Sprache ist kein Fehler; "
+                     "prüfe die Geschlechtsformen nach den französischen Regeln.")
 
 CHECK_SCHEMA = {
     "type": "object",
     "properties": {
-        "issues": {
+        "notes": {"type": "string"},
+        "errors": {
             "type": "array",
             "items": {
                 "type": "object",
@@ -215,7 +221,7 @@ CHECK_SCHEMA = {
             },
         }
     },
-    "required": ["issues"],
+    "required": ["notes", "errors"],
     "additionalProperties": False,
 }
 
@@ -225,8 +231,8 @@ def check_chapter(client: anthropic.Anthropic, chart: Chart, spec: ChapterSpec, 
     """Relecture automatique : renvoie la liste des erreurs factuelles trouvées (vide si tout va bien)."""
     msg = client.messages.create(
         model=CHECK_MODEL,
-        max_tokens=4000,
-        output_config={"effort": "low", "format": {"type": "json_schema", "schema": CHECK_SCHEMA}},
+        max_tokens=8000,
+        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": CHECK_SCHEMA}},
         system=CHECK_SYSTEM,
         messages=[{"role": "user", "content": (
             f"{_reader_block(reader)}\nGeburtshoroskop:\n{chart_facts(chart)}\n\n{extra}"
@@ -234,7 +240,7 @@ def check_chapter(client: anthropic.Anthropic, chart: Chart, spec: ChapterSpec, 
     )
     raw = "".join(b.text for b in msg.content if b.type == "text")
     try:
-        return list(json.loads(raw).get("issues", []))
+        return list(json.loads(raw).get("errors", []))
     except (ValueError, AttributeError):
         print(f"[relecture] {spec.key} : réponse illisible, ignorée")
         return []
