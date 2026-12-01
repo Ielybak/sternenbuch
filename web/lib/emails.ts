@@ -26,3 +26,13 @@ ${asc ? `<tr><td style="padding:10px;color:#8B8170">Aszendent</td><td style="pad
 ${button(offerUrl, "Mein Sternenbuch ansehen")}
 <p>Von Herzen,<br>Lena</p>`);
 }
+
+export function giftLinkEmail(name: string, giftUrl: string) {
+  return wrap(`<p>Liebe ${esc(name)},</p>
+<p>danke, dass du ein Sternenbuch verschenkst. Hier ist dein persönlicher Geschenk-Link:</p>
+<p style="background:#EFE6D3;border-radius:10px;padding:14px;font-family:Arial,sans-serif;font-size:15px;word-break:break-all"><b>${esc(giftUrl)}</b></p>
+<p>So funktioniert es: Schicke den Link (per WhatsApp, E-Mail oder in einer Karte) an den Menschen, dem du eine Freude machen möchtest. Er oder sie gibt selbst die Geburtsdaten ein und bekommt ein eigenes, persönlich berechnetes Sternenbuch. Der Link funktioniert einmal.</p>
+${button(giftUrl, "Geschenk-Link öffnen")}
+<p>Solange der Link nicht eingelöst ist, kannst du das Geschenk innerhalb von 14 Tagen widerrufen. Antworte dazu einfach auf diese E-Mail.</p>
+<p>Von Herzen,<br>Lena</p>`);
+}

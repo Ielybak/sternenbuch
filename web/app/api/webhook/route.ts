@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { randomBytes } from "crypto";
-import { db, stripe, dispatchBuild } from "@/lib/server";
+import { db, stripe, dispatchBuild, brevoSend, siteUrl } from "@/lib/server";
+import { giftLinkEmail } from "@/lib/emails";
 
 // Webhook Stripe : la livraison part d'ici, jamais de la page de remerciement.
 export async function POST(req: NextRequest) {
@@ -25,6 +26,17 @@ export async function POST(req: NextRequest) {
     if (sb) {
       // Idempotent : seule la première transition pending → paid lance la fabrication.
       const giftCode = s.metadata?.gift === "1" ? randomBytes(6).toString("base64url").toUpperCase() : null;
+      if (s.metadata?.gift_only === "1") {
+        // Cadeau acheté seul : rien à fabriquer, on envoie le lien cadeau.
+        const { data } = await sb.from("orders")
+          .update({ status: "delivered", paid_at: new Date().toISOString(), delivered_at: new Date().toISOString(), amount_paid: s.amount_total, gift_code: giftCode })
+          .eq("id", orderId).eq("status", "pending").select("email, first_name");
+        if (data && data.length && giftCode) {
+          const name = data[0].first_name as string;
+          await brevoSend(data[0].email as string, name, "Dein Geschenk-Link für ein Sternenbuch ✦", giftLinkEmail(name, `${siteUrl()}/?gift=${giftCode}`));
+        }
+        return NextResponse.json({ received: true });
+      }
       const { data } = await sb.from("orders")
         .update({ status: "paid", paid_at: new Date().toISOString(), amount_paid: s.amount_total, gift_code: giftCode })
         .eq("id", orderId).eq("status", "pending").select("id");
