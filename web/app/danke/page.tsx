@@ -18,12 +18,12 @@ interface Status {
   downloadUrl?: string | null; amount?: number | null; partner?: boolean; gift?: boolean; giftOnly?: boolean;
 }
 
-function Steps({ st }: { st: Status | null }) {
-  const paid = st?.payment === "paid";
+function Steps({ st, redeemed }: { st: Status | null; redeemed?: boolean }) {
+  const paid = st?.payment === "paid" || !!redeemed;
   const done = st?.order === "delivered";
   const failed = st?.order === "failed";
   const items = [
-    { t: "Zahlung bestätigt", d: paid ? "Danke, alles ist angekommen." : "Einen Moment, die Bestätigung kommt gleich.", s: paid ? "done" : "now" },
+    { t: redeemed ? "Geschenk eingelöst" : "Zahlung bestätigt", d: redeemed ? "Jemand, der dich mag, hat dir dieses Buch geschenkt." : paid ? "Danke, alles ist angekommen." : "Einen Moment, die Bestätigung kommt gleich.", s: paid ? "done" : "now" },
     { t: "Lena schreibt dein Buch", d: failed ? "Es gibt eine Verzögerung. Ich kümmere mich persönlich darum." : "Dein Himmel wird berechnet und Kapitel für Kapitel geschrieben. Das dauert etwa 10 Minuten.", s: done ? "done" : paid ? "now" : "next" },
     { t: "Dein Buch ist da", d: done ? "Als PDF zum Herunterladen und in deinem Postfach." : "Du bekommst es per E-Mail und kannst es hier herunterladen.", s: done ? "done" : "next" },
   ];
@@ -136,7 +136,7 @@ function Danke() {
           <img src="/art/lena-arch.jpg" alt="Lena" className="dk-lena" width={96} height={96} />
           <h1>{st?.order === "delivered" ? `Dein Buch ist da${name ? `, ${name}` : ""}!` : `Danke${name ? `, ${name}` : ""}!`}</h1>
           <p className="sub">
-            {isRedeemed ? "Dein Geschenk ist eingelöst. " : ""}
+            {isRedeemed ? "Dein Geschenk ist eingelöst. Dein Buch kommt in etwa 10 Minuten per E-Mail. " : ""}
             {st?.order === "delivered"
               ? "Ich habe jedes Kapitel für dich geschrieben. Nimm dir Zeit dafür, am besten mit einer Tasse Tee."
               : "Ich setze mich jetzt an dein Sternenbuch. Danke für dein Vertrauen, es bedeutet mir viel."}
@@ -145,7 +145,7 @@ function Danke() {
         </div>
 
         <section className="card dk-status">
-          <Steps st={st} />
+          <Steps st={st} redeemed={isRedeemed} />
           {st?.downloadUrl && <a className="cta" href={st.downloadUrl} style={{ marginTop: 18, textAlign: "center" }}>Mein Sternenbuch herunterladen (PDF)</a>}
           {st?.email && <p className="note">Wir schicken dein Buch auch an <b>{st.email}</b>. Kein Buch nach 15 Minuten? Schau im Spam-Ordner nach oder schreib mir.</p>}
         </section>
