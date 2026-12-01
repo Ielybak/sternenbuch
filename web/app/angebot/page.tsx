@@ -1,5 +1,5 @@
 "use client";
-// Page d'offre v6 (allégée) : livre + récap → offre (prix Black Friday) + option partenaire → total + CTA →
+// Page d'offre v6 (allégée) : livre + récap → offre (prix promo daté) + option partenaire → total + CTA →
 // communauté (preuve sociale, source indiquée une fois) → garantie → sommaire repliable → FAQ → CTA final.
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -7,7 +7,7 @@ import { preview } from "@/lib/astro";
 import { skyChart } from "@/lib/chart";
 import { CONCERN_TEASERS } from "@/lib/content";
 import { COMMENTS, TIKTOK } from "@/lib/community";
-import { OFFER, PROMO, bookPrice, euro, promoActive } from "@/lib/offer";
+import { OFFER, bookPrice, currentPromo, euro } from "@/lib/offer";
 import PromoBar from "@/components/PromoBar";
 import { CommentMarquee, RotatingQuote } from "@/components/Quotes";
 import { loadQuiz, saveQuiz, type Place, type QuizState } from "@/lib/store";
@@ -68,7 +68,7 @@ function Offer() {
   if (!s || !data) return <div className="shell" />;
   const { pv, chart } = data;
   const teasers = CONCERN_TEASERS[s.concern ?? "ich"];
-  const promo = promoActive();
+  const promo = currentPromo();
   const book = bookPrice();
   const total = book + (partner ? OFFER.partner.amount : 0);
   const partnerOk = !partner || (/^[\p{L}\p{M}' .-]{1,40}$/u.test(p.firstName.trim()) && !!p.date && pDateTouched);
@@ -123,7 +123,7 @@ function Offer() {
               ) : (
                 <>
                   <div className="offer">
-                    {promo && <p className="promo-tag">{PROMO.label} · nur bis 30.11.</p>}
+                    {promo && <p className="promo-tag">{promo.label} · nur bis {promo.untilShort}</p>}
                     <div className="offer-head"><span className="n">Lenas Sternenbuch<small>PDF · rund 60 Seiten · 15 Kapitel</small></span>
                       <span className="p">{euro(book)}{promo && <small className="next-price">danach {euro(OFFER.book.amount)}</small>}</span></div>
                     <ul className="ticks">

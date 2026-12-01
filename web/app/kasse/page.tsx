@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { loadStripe } from "@stripe/stripe-js";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { loadQuiz, saveQuiz, type QuizState } from "@/lib/store";
-import { OFFER, bookPrice, euro, promoActive, PROMO } from "@/lib/offer";
+import { OFFER, bookPrice, currentPromo, euro } from "@/lib/offer";
 import { emailSuggestion, normEmail, validEmail } from "@/lib/email";
 import PromoBar from "@/components/PromoBar";
 import Footer from "@/components/Footer";
@@ -35,7 +35,7 @@ export default function Kasse() {
   const fetchClientSecret = useCallback(async () => {
     const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ firstName: s!.firstName, date: s!.date, time: s!.time ?? null, place: s!.place, concern: s!.concern,
-        email: s!.email, partner: s!.partner ?? null, gift, waiver: true, leadId: s!.leadId, utm: s!.utm }) });
+        email: s!.email, partner: s!.partner ?? null, gift, waiver: true, leadId: s!.leadId, utm: s!.utm, code: s!.code }) });
     if (!r.ok) {
       const j = await r.json().catch(() => ({}));
       if (j.error === "email" || j.error === "invalid") { setEditMail(true); setErr("Bitte prüfe deine E-Mail-Adresse. Dorthin schicke ich dein Buch."); }
@@ -46,7 +46,7 @@ export default function Kasse() {
   }, [s, gift]);
 
   if (!s) return <div className="shell" />;
-  const promo = promoActive();
+  const promo = currentPromo();
   const book = bookPrice();
   const total = book + (s.partner ? OFFER.partner.amount : 0) + (gift ? OFFER.gift.amount : 0);
 
@@ -77,7 +77,7 @@ export default function Kasse() {
         </div>
 
         <div className="card" style={{ marginTop: 14 }}>
-          <div className="price-row"><span className="n" style={{ fontSize: 18 }}>Dein Sternenbuch{promo && <small className="promo-mini">{PROMO.label}</small>}</span><span>{euro(book)}</span></div>
+          <div className="price-row"><span className="n" style={{ fontSize: 18 }}>Dein Sternenbuch{promo && <small className="promo-mini">{promo.label}</small>}</span><span>{euro(book)}</span></div>
           {s.partner && <div className="price-row"><span>Partner-Kapitel</span><span>{euro(OFFER.partner.amount)}</span></div>}
           {gift && <div className="price-row"><span>Zweites Sternenbuch (Geschenk)</span><span>{euro(OFFER.gift.amount)}</span></div>}
           <div className="total"><span>Gesamt (inkl. MwSt.)</span><b>{euro(total)}</b></div>

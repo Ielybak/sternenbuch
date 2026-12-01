@@ -6,20 +6,21 @@ export const OFFER = {
   currency: "eur",
 } as const;
 
-// Promotion Black Friday : vraie date de fin (heure de Berlin). Ensuite le prix passe réellement à 29,99 € (site ET paiement).
-// Aucun prix barré (choix de Yanis 28/11) : « Black-Friday-Preis 14,99 € · danach 29,99 € ».
-// Le 29,99 € n'est jamais barré : il est annoncé comme prix futur (« ab 1. Dezember »), ce qui n'est vrai que s'il est appliqué.
-export const PROMO = {
-  label: "Black Friday",
-  until: "2026-11-30T23:59:59+01:00",
-  untilText: "Montag, 30. November, 23:59 Uhr",
-  book: 1499,
-  ref: 1999,
-  nextText: "ab 1. Dezember",
-};
-export const promoActive = (now: number = Date.now()) => now < Date.parse(PROMO.until);
-export const bookPrice = (now?: number) => (promoActive(now) ? PROMO.book : OFFER.book.amount);
-export const promoPercent = () => Math.round((1 - PROMO.book / PROMO.ref) * 100);
+// Promotions datées (heure de Berlin). Hors promotion, le prix est réellement 29,99 € (site ET paiement).
+// Jamais de prix barré (PAngV §11 : le prix de référence barré doit être le plus bas des 30 derniers jours).
+// On annonce seulement le prix futur (« danach 29,99 € »), ce qui n'est vrai que si ce prix s'applique ensuite.
+export interface Promo { label: string; from: string; until: string; untilShort: string; book: number }
+export const PROMOS: Promo[] = [
+  { label: "Black Friday", from: "2026-11-01T00:00:00+01:00", until: "2026-11-30T23:59:59+01:00", untilShort: "30.11.", book: 1499 },
+  { label: "Weihnachtsangebot", from: "2026-12-01T00:00:00+01:00", until: "2026-12-24T23:59:59+01:00", untilShort: "24.12.", book: 1499 },
+];
+export const currentPromo = (now: number = Date.now()): Promo | null =>
+  PROMOS.find((p) => now >= Date.parse(p.from) && now <= Date.parse(p.until)) ?? null;
+export const promoActive = (now?: number) => currentPromo(now) !== null;
+export const bookPrice = (now?: number) => currentPromo(now)?.book ?? OFFER.book.amount;
+
+// Prix test (commande à 0,99 €) : code secret dans la variable d'environnement serveur TEST_PROMO_CODE.
+export const TEST_PRICE = 99;
 
 export const euro = (cents: number) =>
   (cents / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" });

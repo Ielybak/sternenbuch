@@ -19,6 +19,7 @@ export interface QuizState {
   leadId?: string;
   partner?: { firstName: string; date: string; time: string | null; place?: Place };
   utm?: Record<string, string>;
+  code?: string;          // code test (?code=…), vérifié côté serveur
 }
 
 const KEY = "sternenbuch.quiz.v1";

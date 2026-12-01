@@ -4,7 +4,7 @@ import type Stripe from "stripe";
 import { db, stripe, siteUrl, MANAGED_PAYMENTS } from "@/lib/server";
 import { cleanBirth, cleanConcern, isEmail, isUuid } from "@/lib/validate";
 import { normEmail } from "@/lib/email";
-import { OFFER, PROMO, bookPrice, promoActive } from "@/lib/offer";
+import { OFFER, TEST_PRICE, bookPrice, currentPromo } from "@/lib/offer";
 import { localToUtc } from "@/lib/astro";
 import tzlookup from "@photostructure/tz-lookup";
 
@@ -28,10 +28,15 @@ export async function POST(req: NextRequest) {
   localToUtc(birth.date, birth.time ?? "12:00", tz);
 
   const orderId = randomUUID();
-  const book = bookPrice();
+  // Code test secret (commande réelle à 0,99 € pour vérifier la chaîne de bout en bout).
+  const testCode = process.env.TEST_PROMO_CODE;
+  const isTest = !!testCode && typeof body.code === "string" && body.code.trim().toUpperCase() === testCode.toUpperCase();
+  const promo = currentPromo();
+  const book = isTest ? TEST_PRICE : bookPrice();
+  const suffix = isTest ? " (Testbestellung)" : promo ? ` (${promo.label}-Preis)` : "";
   const items: Stripe.Checkout.SessionCreateParams.LineItem[] = [
     { quantity: 1, price_data: { currency: OFFER.currency, unit_amount: book, tax_behavior: "inclusive",
-      product_data: { name: `${OFFER.book.name} für ${birth.firstName}${promoActive() ? ` (${PROMO.label}-Preis)` : ""}`, tax_code: TAX_CODE } } },
+      product_data: { name: `${OFFER.book.name} für ${birth.firstName}${suffix}`, tax_code: TAX_CODE } } },
   ];
   if (partner) items.push({ quantity: 1, price_data: { currency: OFFER.currency, unit_amount: OFFER.partner.amount,
     tax_behavior: "inclusive", product_data: { name: OFFER.partner.name, tax_code: TAX_CODE } } });
@@ -46,7 +51,7 @@ export async function POST(req: NextRequest) {
       birth_date: birth.date, birth_time: birth.time, place: birth.place.name, country: birth.place.country,
       lat: birth.place.lat, lon: birth.place.lon, tz, concern, partner, gift: withGift, amount,
       waiver_at: new Date().toISOString(), lead_id: isUuid(body.leadId) ? body.leadId : null,
-      utm: body.utm ?? null,
+      utm: isTest ? { ...(body.utm ?? {}), test_order: "1" } : body.utm ?? null,
     };
     let { error } = await sb.from("orders").insert(row);
     // contact inconnu (ancien identifiant resté dans le navigateur) : on garde la commande sans le lien

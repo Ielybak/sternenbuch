@@ -40,7 +40,8 @@ export default function Quiz({ giftCode }: { giftCode?: string }) {
     const p = new URLSearchParams(window.location.search);
     const utm: Record<string, string> = {};
     p.forEach((v, k) => { if (k.startsWith("utm_") || k === "ttclid" || k === "fbclid") utm[k] = v.slice(0, 120); });
-    setS({ ...saved, utm: Object.keys(utm).length ? utm : saved.utm });
+    const code = p.get("code")?.slice(0, 40);
+    setS({ ...saved, utm: Object.keys(utm).length ? utm : saved.utm, ...(code ? { code } : {}) });
     const st = p.get("step") as Step | null; // « Ändern » depuis la page résultat
     if (st && (STEPS as readonly string[]).includes(st) && saved.date) setStep(st);
     setReady(true);
