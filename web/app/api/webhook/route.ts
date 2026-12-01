@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { randomBytes } from "crypto";
 import { db, stripe, dispatchBuild, brevoSend, siteUrl } from "@/lib/server";
-import { giftLinkEmail } from "@/lib/emails";
+import { giftLinkEmail, orderConfirmationEmail } from "@/lib/emails";
 
 // Webhook Stripe : la livraison part d'ici, jamais de la page de remerciement.
 export async function POST(req: NextRequest) {
@@ -39,8 +39,16 @@ export async function POST(req: NextRequest) {
       }
       const { data } = await sb.from("orders")
         .update({ status: "paid", paid_at: new Date().toISOString(), amount_paid: s.amount_total, gift_code: giftCode })
-        .eq("id", orderId).eq("status", "pending").select("id");
-      if (data && data.length) await dispatchBuild(orderId);
+        .eq("id", orderId).eq("status", "pending").select("*");
+      if (data && data.length) {
+        await dispatchBuild(orderId);
+        const o = data[0];
+        await brevoSend(o.email, o.first_name, "Deine Bestellbestätigung · Lenas Sternenbuch", orderConfirmationEmail({
+          name: o.first_name, anrede: o.anrede ?? o.utm?.anrede, orderId, amount: s.amount_total ?? o.amount,
+          partner: !!o.partner, gift: !!o.gift, site: siteUrl(),
+          date: new Date().toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" }),
+        })).catch((e) => console.error("confirmation", e));
+      }
     } else {
       await dispatchBuild(orderId);
     }

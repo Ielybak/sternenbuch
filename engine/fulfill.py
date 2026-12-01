@@ -99,7 +99,7 @@ def fulfill(order_id: str):
         raise SystemExit(f"commande introuvable : {order_id}")
     o = rows[0]
     # Version française de relecture : renvoyée quel que soit le statut, sans toucher à la commande.
-    review = os.environ.get("STERNENBUCH_LANG", "").lower() == "fr"
+    review = os.environ.get("STERNENBUCH_LANG", "").lower() in ("fr", "de")  # copie de relecture
     if not review and o["status"] not in ("paid", "failed"):
         print(f"statut {o['status']} : rien à faire")
         return
@@ -134,13 +134,13 @@ def fulfill(order_id: str):
         if review:
             note = (f"<p><b>{len(problems)} point(s) non validé(s) par la relecture :</b></p>{_problems_html(problems)}"
                     if problems else "<p>Relecture automatique : livre validé.</p>")
-            brevo_send(o["email"], o["first_name"], f"{o['first_name']}, ton Sternenbuch en français (relecture)"
+            lang = "en français" if os.environ.get("STERNENBUCH_LANG", "").lower() == "fr" else "en allemand"
+            brevo_send(o["email"], o["first_name"], f"{o['first_name']}, ton Sternenbuch {lang} (relecture)"
                        + (f" – {len(problems)} point(s) à vérifier" if problems else ""),
                        f"<p>Version française de relecture en pièce jointe.</p>{note}", pdf)
             return
-        if problems:
-            hold(order_id, o, pdf, problems)
-            return
+        if problems:  # après 3 tours de relecture, on livre quand même et on prévient l'admin
+            notify_admin(order_id, o, pdf, problems)
         url = upload_pdf(order_id, pdf)
         gift_url = f"{os.environ.get('SITE_URL', '').rstrip('/')}/?gift={o['gift_code']}" if o.get("gift_code") else None
         brevo_send(o["email"], o["first_name"], f"{o['first_name']}, dein Sternenbuch ist da ✦",
@@ -157,22 +157,15 @@ HELD = "a-valider.pdf"
 WORKFLOW_URL = "https://github.com/Ielybak/sternenbuch/actions/workflows/build-book.yml"
 
 
-def hold(order_id: str, o: dict, pdf: Path, problems: list[str]):
-    """Livre non validé : rien ne part chez le client. Le PDF est mis de côté et l'admin est prévenu."""
-    path = f"{order_id}/{HELD}"
-    _req("POST", f"{SB}/storage/v1/object/{BUCKET}/{path}", pdf.read_bytes(),
-         {"apikey": KEY, "authorization": f"Bearer {KEY}", "content-type": "application/pdf", "x-upsert": "true"})
-    set_status(order_id, status="failed")
-    print(f"[verrou] livre mis de côté, {len(problems)} problème(s)")
+def notify_admin(order_id: str, o: dict, pdf: Path, problems: list[str]):
+    """Livre envoyé malgré des points non validés après la boucle : simple information pour l'admin."""
+    print(f"[relecture] livré avec {len(problems)} point(s) non validé(s)")
     if os.environ.get("ADMIN_EMAIL"):
-        body = (f"<p>Le livre de <b>{html.escape(o['first_name'])}</b> (commande {order_id}) n'a pas passé la relecture "
-                f"automatique. <b>Il n'a pas été envoyé.</b> La page de remerciement indique au client un léger retard.</p>"
-                f"<p>Points relevés :</p>{_problems_html(problems)}"
-                f"<p>Le PDF est en pièce jointe. Deux possibilités, dans "
-                f"<a href=\"{WORKFLOW_URL}\">GitHub → Fabriquer un Sternenbuch → Run workflow</a> :</p>"
-                f"<ul><li><b>Envoyer ce PDF tel quel</b> : order_id = {order_id}, mode = livrer</li>"
-                f"<li><b>Tout réécrire</b> : order_id = {order_id}, le reste vide</li></ul>")
-        brevo_send(os.environ["ADMIN_EMAIL"], "Admin", f"Sternenbuch à valider : {o['first_name']} ({len(problems)} point(s))",
+        body = (f"<p>Pour information : le livre de <b>{html.escape(o['first_name'])}</b> (commande {order_id}) a été "
+                f"<b>envoyé au client</b>, mais la relecture automatique a laissé ces points après 3 tours :</p>"
+                f"{_problems_html(problems)}<p>Aucune action n'est nécessaire. Le PDF est en pièce jointe si tu veux "
+                f"jeter un œil. Pour en refaire un, relance le workflow avec l'order_id (statut à remettre sur failed).</p>")
+        brevo_send(os.environ["ADMIN_EMAIL"], "Admin", f"Sternenbuch envoyé avec {len(problems)} point(s) à surveiller",
                    body, pdf)
 
 
@@ -207,11 +200,21 @@ if __name__ == "__main__":
         if os.environ.get("STERNENBUCH_MODE", "").strip().lower() == "livrer":
             deliver_held(oid)
         else:
-            fulfill(oid)
+            try:
+                fulfill(oid)
+            except Exception:  # un essai automatique de plus (API surchargée, réseau…)
+                traceback.print_exc()
+                if os.environ.get("STERNENBUCH_LANG", "").lower() in ("fr", "de"):
+                    raise
+                print("[réessai] nouvel essai dans 60 s")
+                set_status(oid, status="failed")
+                import time as _t
+                _t.sleep(60)
+                fulfill(oid)
     except Exception:
         traceback.print_exc()
         try:
-            if os.environ.get("STERNENBUCH_LANG", "").lower() != "fr":  # une relecture FR ne touche pas à la commande
+            if os.environ.get("STERNENBUCH_LANG", "").lower() not in ("fr", "de"):  # une relecture ne touche pas à la commande
                 set_status(oid, status="failed")
             if os.environ.get("ADMIN_EMAIL"):
                 brevo_send(os.environ["ADMIN_EMAIL"], "Admin", f"Sternenbuch: Fehler bei Bestellung {oid}",

@@ -9,15 +9,15 @@ on:
         description: "ID de commande à (re)fabriquer"
         required: true
       lang:
-        description: "Langue du texte : vide = allemand, fr = version française de relecture (renvoyée même si déjà livrée, sans changer le statut)"
+        description: "Copie de relecture envoyée à l'adresse de la commande, sans changer le statut : fr = en français, de = en allemand. Vide = vraie fabrication"
         required: false
         default: ""
       mode:
-        description: "livrer = envoyer au client le PDF mis de côté par la relecture (après ta validation). Vide = fabriquer"
+        description: "livrer = envoyer au client un PDF mis de côté (a-valider.pdf). Vide = fabriquer"
         required: false
         default: ""
       anrede:
-        description: "Relecture FR uniquement : forcer l'Anrede (w = femme, m = homme, n = neutre). Vide = celle de la commande"
+        description: "Relecture uniquement : forcer l'Anrede (w = femme, m = homme, n = neutre). Vide = celle de la commande"
         required: false
         default: ""
 

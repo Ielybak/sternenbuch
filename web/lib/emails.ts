@@ -38,3 +38,20 @@ ${button(giftUrl, "Geschenk-Link öffnen")}
 <p>Solange der Link nicht eingelöst ist, kannst du das Geschenk innerhalb von 14 Tagen widerrufen. Antworte dazu einfach auf diese E-Mail.</p>
 <p>Von Herzen,<br>Lena</p>`);
 }
+
+/** Bestellbestätigung auf dauerhaftem Datenträger (§ 312f BGB), inkl. Zustimmung zum vorzeitigen Beginn. */
+export function orderConfirmationEmail(o: { name: string; anrede?: string; orderId: string; amount: number;
+  partner: boolean; gift: boolean; date: string; site: string }) {
+  const eur = (c: number) => (c / 100).toFixed(2).replace(".", ",") + " €";
+  const rows = [`Lenas Sternenbuch für ${esc(o.name)} (PDF, rund 60 Seiten)`]
+    .concat(o.partner ? ["Partner-Kapitel"] : [], o.gift ? ["Geschenk-Sternenbuch (Link zum Einlösen)"] : []);
+  return wrap(`<p>${greet(esc(o.name), o.anrede)},</p>
+<p>danke für deine Bestellung. Hiermit bestätige ich deinen Kauf:</p>
+<table role="presentation" width="100%" style="margin:14px 0;border-collapse:collapse;font-family:Arial,sans-serif;font-size:14px">
+${rows.map((r) => `<tr><td style="padding:8px 0;border-bottom:1px solid #E6DCC6">${r}</td></tr>`).join("")}
+<tr><td style="padding:10px 0"><b>Gesamt: ${eur(o.amount)}</b> (inkl. MwSt.) · Bestellnummer ${esc(o.orderId.slice(0, 8))} · ${esc(o.date)}</td></tr>
+</table>
+<p>Ich schreibe dein Buch jetzt. Es kommt in etwa 10 Minuten per E-Mail.</p>
+<p style="font-size:14px;color:#5B5446">Du hast vor dem Kauf ausdrücklich zugestimmt, dass ich vor Ablauf der Widerrufsfrist mit der Erstellung deines digitalen Buches beginne, und bestätigt, dass dein Widerrufsrecht damit erlischt, sobald die Erstellung beginnt (§ 356 Abs. 5 BGB). Unabhängig davon gilt „Lenas Versprechen“ aus den <a href="${o.site}/agb">AGB</a> (Punkt 6). Die Zahlungsquittung schickt dir Stripe separat.</p>
+<p>Von Herzen,<br>Lena</p>`);
+}
