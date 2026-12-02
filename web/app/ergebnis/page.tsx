@@ -12,7 +12,7 @@ import { greet } from "@/lib/validate";
 import { BookCover, Glyph, Ornament, SignIcon, Wheel } from "@/components/Sky";
 import Footer from "@/components/Footer";
 import PromoBar from "@/components/PromoBar";
-import { OFFER, bookPrice, currentPromo, euro } from "@/lib/offer";
+import { OFFER, bookPrice, currentPromo, euro, pagesLabel } from "@/lib/offer";
 
 const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 const fmtDate = (d: string) => { const [y, m, day] = d.split("-").map(Number); return `${day}. ${MONTHS[m - 1]} ${y}`; };
@@ -87,7 +87,7 @@ function Result() {
               </article>
             ))}
           </div>
-          <p className="more">Und das ist erst der Anfang: <b>15 Kapitel, rund 60 Seiten</b>, nur über dich.</p>
+          <p className="more">Und das ist erst der Anfang: <b>{pv.asc ? 15 : 13} Kapitel, {pagesLabel(!!pv.asc)}</b>, nur über dich.</p>
         </section>
 
         <section className="block narrow">
@@ -107,7 +107,7 @@ function Result() {
           <div className="book-col"><BookCover name={name} sun={pv.sun} moon={pv.moon} asc={pv.asc} chart={chart} birth={birth} width={230} /></div>
           <p className="eyebrow c">{name}, stell dir vor</p>
           <p className="quote">Du verstehst endlich, warum du liebst, wie du liebst. Du weißt, was deine Aufgabe ist. Und du kennst die Monate, in denen 2027 der Wind auf deiner Seite steht.</p>
-          <p className="price-line"><b>{euro(bookPrice())}</b> <span>· 15 Kapitel · rund 60 Seiten · PDF in 10 Minuten</span>{currentPromo() && <small className="next-price">{currentPromo()!.label} bis {currentPromo()!.untilShort}, ab {currentPromo()!.nextFrom} {euro(OFFER.book.amount)}</small>}</p>
+          <p className="price-line"><b>{euro(bookPrice())}</b> <span>· {pv.asc ? 15 : 13} Kapitel · {pagesLabel(!!pv.asc)} · PDF in 10 Minuten</span>{currentPromo() && <small className="next-price">{currentPromo()!.label} bis {currentPromo()!.untilShort}, ab {currentPromo()!.nextFrom} {euro(OFFER.book.amount)}</small>}</p>
           <a className="cta" href={offer}>Mein Sternenbuch ansehen</a>
         </section>
       </main>

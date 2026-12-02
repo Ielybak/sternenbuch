@@ -1,10 +1,14 @@
 // Prix en centimes (EUR, TTC). Validés par Yanis le 28/11 : 19,99 € ; partenaire +4,99 € (28/11 soir) (cadeau 14,99 € proposé par Claude, à confirmer).
 export const OFFER = {
-  book: { name: "Lenas Sternenbuch (PDF, ca. 60 Seiten)", amount: 2999 }, // prix normal à partir du 1er/12 (choix de Yanis 28/11)
+  book: { name: "Lenas Sternenbuch (PDF, 80 bis 100 Seiten)", amount: 2999 }, // prix normal à partir du 1er/12 (choix de Yanis 28/11)
   partner: { name: "Partner-Kapitel: Ihr zwei im Horoskop", amount: 499 },
   gift: { name: "Ein zweites Sternenbuch zum Verschenken", amount: 1499 },
   currency: "eur",
 } as const;
+
+// Nombre de pages réel (livre de Yanis, 2/12 : 98 p. avec heure de naissance). Sans heure, les chapitres
+// Aszendent + Häuser (≈ 18 p.) disparaissent : environ 80 p. Ne jamais annoncer plus que ce que le client reçoit.
+export const pagesLabel = (hasTime?: boolean | null) => (hasTime ? "fast 100 Seiten" : "rund 80 Seiten");
 
 // Promotions datées (heure de Berlin). Hors promotion, le prix est réellement 29,99 € (site ET paiement).
 // Jamais de prix barré (PAngV §11 : le prix de référence barré doit être le plus bas des 30 derniers jours).

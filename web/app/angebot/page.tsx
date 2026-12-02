@@ -7,7 +7,7 @@ import { preview } from "@/lib/astro";
 import { skyChart } from "@/lib/chart";
 import { CONCERN_TEASERS } from "@/lib/content";
 import { COMMENTS, TIKTOK } from "@/lib/community";
-import { OFFER, bookPrice, currentPromo, euro } from "@/lib/offer";
+import { OFFER, bookPrice, currentPromo, euro, pagesLabel } from "@/lib/offer";
 import PromoBar from "@/components/PromoBar";
 import { CommentMarquee, RotatingQuote } from "@/components/Quotes";
 import { loadQuiz, saveQuiz, type Place, type QuizState } from "@/lib/store";
@@ -28,7 +28,7 @@ const FAQ: [string, string][] = [
   ["Wann bekomme ich mein Buch?", "Etwa 10 Minuten nach der Bezahlung als PDF per E-Mail. Du kannst es auf dem Handy, Tablet oder Computer lesen und ausdrucken."],
   ["Ist das Buch wirklich nur für mich?", "Ja. Dein Horoskop wird auf die Minute genau mit astronomischen Ephemeriden der NASA berechnet: alle Planeten, Häuser und Aspekte. Kein Buch gleicht dem anderen."],
   ["Ich kenne mich mit Astrologie nicht aus. Ist das Buch etwas für mich?", "Gerade dann. Jeder Begriff wird in einfachen Worten erklärt, du brauchst kein Vorwissen. Du liest dein Buch wie einen persönlichen Brief."],
-  ["Wie entsteht mein Buch?", "In drei Schritten. Zuerst wird dein Himmel auf die Minute genau berechnet: alle Planeten, Häuser und Aspekte, mit den astronomischen Ephemeriden der NASA. Dann wird jede einzelne Stellung nach einem festen Deutungsrahmen der klassischen Astrologie gedeutet, Kapitel für Kapitel, mit Unterstützung moderner KI. Zum Schluss wird alles zu einem gestalteten Buch von rund 60 Seiten gesetzt, mit deiner Geburtsgrafik und deinem Jahr 2027 Monat für Monat."],
+  ["Wie entsteht mein Buch?", "In drei Schritten. Zuerst wird dein Himmel auf die Minute genau berechnet: alle Planeten, Häuser und Aspekte, mit den astronomischen Ephemeriden der NASA. Dann wird jede einzelne Stellung nach einem festen Deutungsrahmen der klassischen Astrologie gedeutet, Kapitel für Kapitel, mit Unterstützung moderner KI. Zum Schluss wird alles zu einem gestalteten Buch von 80 bis 100 Seiten gesetzt (mit Geburtszeit fast 100), mit deiner Geburtsgrafik und deinem Jahr 2027 Monat für Monat."],
   ["Kann ich das nicht einfach einen Chatbot fragen?", "Ein Chatbot kennt deinen Himmel nicht: Er rät Planetenstellungen, verwechselt Häuser und vergisst die Aspekte. Dein Sternenbuch rechnet jede Position exakt aus deinem Geburtsmoment und Geburtsort aus, deutet sie nach festen astrologischen Regeln und verbindet alles zu einem durchgehenden Buch, das du behalten, ausdrucken und verschenken kannst."],
   ["Was, wenn ich meine Geburtszeit nicht kenne?", "Dann berechne ich dein Buch ohne Aszendent und Häuser. Sonne, Mond, alle Planeten, Aspekte und dein Jahr 2027 bleiben vollständig. Du kannst die Uhrzeit vor dem Kauf noch eintragen."],
   ["Und wenn es mir nicht gefällt?", "Schreib innerhalb von 14 Tagen eine E-Mail, und du bekommst dein Geld zurück."],
@@ -124,7 +124,7 @@ function Offer() {
                 <>
                   <div className="offer">
                     {promo && <p className="promo-tag">{promo.label} · nur bis {promo.untilShort}</p>}
-                    <div className="offer-head"><span className="n">Lenas Sternenbuch<small>PDF · rund 60 Seiten · 15 Kapitel</small></span>
+                    <div className="offer-head"><span className="n">Lenas Sternenbuch<small>PDF · {pagesLabel(!!s.time)} · {s.time ? 15 : 13} Kapitel</small></span>
                       <span className="p">{euro(book)}{promo && <small className="next-price">ab {promo.nextFrom} {euro(OFFER.book.amount)}</small>}</span></div>
                     <ul className="ticks">
                       {teasers.map((t) => <li key={t}>{t}</li>)}

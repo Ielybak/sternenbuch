@@ -312,7 +312,7 @@ function CalcStep({ s, next }: { s: QuizState; next: () => void }) {
   const line = n === 0 ? <>Ich lese den Himmel über {s.place?.name} …</>
     : n <= total ? <>{PLANET_NAME[cur.key]} <b>{cur.deg}° {cur.sign}</b></>
     : n === total + 1 ? <>Ich verbinde die Aspekte zwischen deinen Planeten …</>
-    : <>Dein Himmel ist berechnet. <b>Rund 60 Seiten</b> warten auf dich.</>;
+    : <>Dein Himmel ist berechnet. <b>{s.time ? "Fast 100 Seiten" : "Rund 80 Seiten"}</b> warten auf dich.</>;
   return (
     <div className="step calc">
       <h1 className="q center">{s.firstName}, ich berechne deinen Himmel</h1>

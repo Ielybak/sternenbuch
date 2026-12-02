@@ -24,7 +24,7 @@ export function miniProfileEmail(name: string, sun: string, moon: string, asc: s
 ${asc ? `<tr><td style="padding:10px;color:#8B8170">Aszendent</td><td style="padding:10px"><b>${asc}</b></td></tr>` : ""}
 </table>
 <p>Deine Sonne zeigt, wer du bist. Dein Mond zeigt, was du brauchst. ${asc ? "Und dein Aszendent, wie die Welt dich sieht. " : ""}Erst zusammen ergeben sie das ganze Bild.</p>
-<p>In deinem Sternenbuch schreibe ich auf rund 60 Seiten auf, was dein Himmel über dich, deine Liebe und dein Jahr 2027 erzählt.</p>
+<p>In deinem Sternenbuch schreibe ich auf ${asc ? "fast 100" : "rund 80"} Seiten auf, was dein Himmel über dich, deine Liebe und dein Jahr 2027 erzählt.</p>
 ${button(offerUrl, "Mein Sternenbuch ansehen")}
 <p>Von Herzen,<br>Lena</p>`);
 }
@@ -41,9 +41,9 @@ ${button(giftUrl, "Geschenk-Link öffnen")}
 
 /** Bestellbestätigung auf dauerhaftem Datenträger (§ 312f BGB), inkl. Zustimmung zum vorzeitigen Beginn. */
 export function orderConfirmationEmail(o: { name: string; anrede?: string; orderId: string; amount: number;
-  partner: boolean; gift: boolean; date: string; site: string }) {
+  partner: boolean; gift: boolean; date: string; site: string; hasTime?: boolean }) {
   const eur = (c: number) => (c / 100).toFixed(2).replace(".", ",") + " €";
-  const rows = [`Lenas Sternenbuch für ${esc(o.name)} (PDF, rund 60 Seiten)`]
+  const rows = [`Lenas Sternenbuch für ${esc(o.name)} (PDF, ${o.hasTime ? "fast 100" : "rund 80"} Seiten)`]
     .concat(o.partner ? ["Partner-Kapitel"] : [], o.gift ? ["Geschenk-Sternenbuch (Link zum Einlösen)"] : []);
   return wrap(`<p>${greet(esc(o.name), o.anrede)},</p>
 <p>danke für deine Bestellung. Hiermit bestätige ich deinen Kauf:</p>

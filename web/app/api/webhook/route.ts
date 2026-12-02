@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
         const o = data[0];
         await brevoSend(o.email, o.first_name, "Deine Bestellbestätigung · Lenas Sternenbuch", orderConfirmationEmail({
           name: o.first_name, anrede: o.anrede ?? o.utm?.anrede, orderId, amount: s.amount_total ?? o.amount,
-          partner: !!o.partner, gift: !!o.gift, site: siteUrl(),
+          partner: !!o.partner, gift: !!o.gift, site: siteUrl(), hasTime: !!o.birth_time,
           date: new Date().toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" }),
         })).catch((e) => console.error("confirmation", e));
       }

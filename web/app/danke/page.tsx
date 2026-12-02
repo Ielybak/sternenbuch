@@ -51,7 +51,7 @@ function GiftOffer({ sessionId }: { sessionId: string }) {
       <p>Für deine Mutter, deine Schwester oder deinen besten Freund: Du bekommst sofort einen persönlichen Geschenk-Link. Die beschenkte Person gibt selbst ihre Geburtsdaten ein und erhält ihr eigenes, persönlich berechnetes Buch.</p>
       <ul className="ticks">
         <li>Sofort per E-Mail, perfekt auch für Last-Minute-Geschenke</li>
-        <li>Rund 60 Seiten, ganz auf ihren Himmel zugeschnitten</li>
+        <li>80 bis 100 Seiten, ganz auf ihren Himmel zugeschnitten</li>
         <li>14 Tage widerrufbar, solange der Link nicht eingelöst ist</li>
       </ul>
       {!open ? (
