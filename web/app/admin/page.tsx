@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { isAdmin, loadDashboard, type Dashboard } from "@/lib/admin";
+import { BUSINESS_START, isAdmin, loadDashboard, type Dashboard } from "@/lib/admin";
 import Login from "./Login";
 import { addCost, addPost, deleteCost, logout, setIteration } from "./actions";
 import "./admin.css";
@@ -59,7 +59,7 @@ function Board({ d }: { d: Dashboard }) {
 
         <div className="adm-hero">
           <div>
-            <p className="adm-label">Bénéfice net depuis le début du test</p>
+            <p className="adm-label">Bénéfice net depuis le {BUSINESS_START.split("-").reverse().slice(0, 2).map(Number).join("/")}</p>
             <p className={`adm-big ${m.profit >= 0 ? "pos" : "neg"}`}>{eur(m.profit)}</p>
             <p className="adm-small">{m.stripeOk ? "Ventes nettes Stripe" : "Ventes TTC (Stripe injoignable)"} {eur(m.salesNetAll)} + revenus contenu {eur(m.rewardsSinceStart)} − dépenses {eur(m.totalCosts)}</p>
           </div>

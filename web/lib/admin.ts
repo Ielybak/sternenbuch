@@ -28,7 +28,7 @@ export async function isAdmin(): Promise<boolean> {
 }
 
 // ---------- Paramètres business ----------
-export const BUSINESS_START = process.env.BUSINESS_START || "2026-11-24"; // début de la phase test
+export const BUSINESS_START = process.env.BUSINESS_START || "2026-12-02"; // point de départ du suivi (remise à zéro demandée par Yanis le 2/12)
 export const BUDGET_EUR = Number(process.env.TEST_BUDGET_EUR || 200);
 export const USD_EUR = Number(process.env.USD_EUR || 0.86);
 const PAID = ["paid", "generating", "delivered", "failed"];
@@ -64,9 +64,11 @@ export async function loadDashboard(days: number) {
   const sb = db();
   if (!sb) return { error: "Supabase n'est pas configuré (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY)." } as const;
   const now = Date.now();
-  const since = new Date(now - days * DAY).toISOString();
   const sinceStart = new Date(BUSINESS_START + "T00:00:00+01:00").toISOString();
-  const earliest = since < sinceStart ? since : sinceStart;
+  // Rien n'est compté avant le point de départ, quelle que soit la période choisie.
+  const rawSince = new Date(now - days * DAY).toISOString();
+  const since = rawSince > sinceStart ? rawSince : sinceStart;
+  const earliest = since;
 
   const [ordersQ, eventsQ, costsQ, postsQ, snapsQ, accQ, reportsQ, leadsQ] = await Promise.all([
     all((a, b) => sb.from("orders").select("id,created_at,status,email,first_name,amount,amount_paid,paid_at,delivered_at,gift,partner,utm,gift_from").gte("created_at", earliest).order("created_at", { ascending: false }).range(a, b)),
@@ -168,7 +170,8 @@ export async function loadDashboard(days: number) {
 
   // ---------- Séries quotidiennes ----------
   const dayKeys: string[] = [];
-  for (let t = now - (days - 1) * DAY; t <= now; t += DAY) dayKeys.push(berlinDay(t));
+  for (let t = Math.max(now - (days - 1) * DAY, Date.parse(sinceStart)); t <= now; t += DAY) dayKeys.push(berlinDay(t));
+  if (dayKeys[dayKeys.length - 1] !== berlinDay(now)) dayKeys.push(berlinDay(now));
   const daily = dayKeys.map((d) => ({ day: d, visits: 0, leads: 0, sales: 0, revenue: 0 }));
   const dIdx = new Map(daily.map((d, i) => [d.day, i]));
   for (const s of ses.values()) if (s.names.has("page_view")) { const i = dIdx.get(s.day); if (i != null) daily[i].visits++; }
