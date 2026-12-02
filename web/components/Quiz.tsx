@@ -8,6 +8,7 @@ import { ASC_LINE, CONCERNS, MOON_LINE, SUN_TRAITS } from "@/lib/content";
 import { ELEMENT, IN_SIGN } from "@/lib/teasers";
 import { loadQuiz, saveQuiz, type Place, type QuizState } from "@/lib/store";
 import { track } from "@/components/CookieBanner";
+import { ev } from "@/lib/analytics";
 import { BookCover, Ornament, SignIcon, Wheel } from "@/components/Sky";
 import { DateWheel, PlaceField, TimeWheel } from "@/components/Fields";
 import Orrery from "@/components/Orrery";
@@ -56,7 +57,7 @@ export default function Quiz({ giftCode }: { giftCode?: string }) {
   useEffect(() => { if (ready) saveQuiz(s); }, [s, ready]);
 
   const idx = STEPS.indexOf(step);
-  const go = (to: Step) => { setStep(to); window.scrollTo({ top: 0 }); };
+  const go = (to: Step) => { setStep(to); window.scrollTo({ top: 0 }); ev("quiz_step", { step: to }); };
   const next = () => go(STEPS[Math.min(idx + 1, STEPS.length - 1)]);
   const back = () => go(STEPS[Math.max(idx - 1, 0)]);
   const set = (patch: Partial<QuizState>) => setS((o) => ({ ...o, ...patch }));

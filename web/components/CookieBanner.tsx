@@ -1,6 +1,8 @@
 "use client";
 // Bandeau cookies : les pixels TikTok et Meta ne se chargent qu'après un « Akzeptieren ».
+import { ev } from "@/lib/analytics";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 const KEY = "sternenbuch.consent.v1";
 declare global { interface Window { ttq?: any; fbq?: any; _sbConsent?: boolean } }
@@ -32,7 +34,11 @@ function loadPixels() {
 
 /** Événement de conversion (sans effet tant que la cliente n'a pas accepté). */
 export function track(event: "ViewContent" | "Lead" | "InitiateCheckout" | "Purchase", value?: number) {
-  if (typeof window === "undefined" || !window._sbConsent) return;
+  if (typeof window === "undefined") return;
+  // Mesure maison sans cookie (tableau de bord), indépendante du consentement.
+  const own = { ViewContent: "quiz_view", Lead: "lead", InitiateCheckout: "checkout_start", Purchase: "purchase" } as const;
+  ev(own[event]);
+  if (!window._sbConsent) return;
   const data = value ? { value, currency: "EUR" } : undefined;
   const ttMap: Record<string, string> = { ViewContent: "ViewContent", Lead: "SubmitForm", InitiateCheckout: "InitiateCheckout", Purchase: "CompletePayment" };
   window.ttq?.track?.(ttMap[event], data);
@@ -46,7 +52,8 @@ export default function CookieBanner() {
     try { v = localStorage.getItem(KEY); } catch { /* */ }
     if (v === "yes") loadPixels(); else if (v !== "no") setShow(true);
   }, []);
-  if (!show) return null;
+  const path = usePathname();
+  if (!show || path?.startsWith("/admin")) return null;
   const choose = (yes: boolean) => {
     try { localStorage.setItem(KEY, yes ? "yes" : "no"); } catch { /* */ }
     if (yes) loadPixels();
