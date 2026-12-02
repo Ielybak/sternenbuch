@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_book import transit_text  # noqa: E402
 from sternenbuch.chart import compute_chart  # noqa: E402
 from sternenbuch.render import render_pdf  # noqa: E402
-from sternenbuch.writer import QualityHold, Reader, write_book  # noqa: E402
+from sternenbuch.writer import USAGE, QualityHold, Reader, write_book  # noqa: E402
 
 SB = os.environ.get("SUPABASE_URL", "").rstrip("/")
 KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
@@ -49,6 +49,18 @@ def sb(method: str, path: str, payload=None, extra: dict | None = None):
 
 def set_status(order_id: str, **fields):
     sb("PATCH", f"/rest/v1/orders?id=eq.{order_id}", fields)
+
+
+def log_ai_cost(order_id: str, review: bool):
+    """Écrit le coût API Claude du livre dans la table costs (tableau de bord). Ne bloque jamais la livraison."""
+    try:
+        sb("POST", "/rest/v1/costs", {
+            "spent_on": date.today().isoformat(), "category": "claude_api",
+            "label": ("relecture " if review else "livre ") + order_id[:8],
+            "amount_usd": round(USAGE.cost, 4), "order_id": order_id, "source": "engine",
+        }, {"prefer": "return=minimal"})
+    except Exception as e:  # table pas encore créée, réseau…
+        print(f"[coût] non enregistré dans costs : {e}")
 
 
 def upload_pdf(order_id: str, pdf: Path) -> str:
@@ -126,6 +138,8 @@ def fulfill(order_id: str):
         chapters, problems = write_book(chart, reader, transit_text(2027), partner), []
     except QualityHold as h:
         chapters, problems = h.chapters, h.problems
+    finally:
+        log_ai_cost(order_id, review)
     if review:  # relecture : le texte complet dans le journal, pour vérification
         for k, v in chapters.items():
             print(f"\n===== {k} =====\n{v}")

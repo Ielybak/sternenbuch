@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Jost } from "next/font/google";
 import CookieBanner from "@/components/CookieBanner";
+import Analytics from "@/components/Analytics";
 import SkyBg from "@/components/SkyBg";
 import "./globals.css";
 
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SkyBg />
         {children}
         <CookieBanner />
+        <Analytics />
       </body>
     </html>
   );

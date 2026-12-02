@@ -23,6 +23,7 @@ export default function Page() {
       <p>Bei Dienstleistern außerhalb der EU erfolgt die Übermittlung auf Grundlage von Standardvertragsklauseln bzw. des EU-US Data Privacy Framework.</p>
       <h2>4. Cookies und Messung</h2>
       <p>Technisch notwendige Speicherung (dein Fragebogen-Fortschritt im Browser) erfolgt ohne Einwilligung. TikTok-Pixel und Meta-Pixel werden nur geladen, wenn du im Cookie-Hinweis zustimmst (Art. 6 Abs. 1 lit. a DSGVO, § 25 TDDDG). Du kannst die Einwilligung widerrufen, indem du die Website-Daten in deinem Browser löschst.</p>
+      <p>Zusätzlich zählen wir anonym, wie viele Besuche es gibt und welche Schritte (Fragebogen, Angebot, Kasse) erreicht werden, und über welchen Link (z. B. TikTok oder YouTube) jemand gekommen ist. Dafür wird nichts auf deinem Gerät gespeichert und keine IP-Adresse aufbewahrt; es wird nur eine zufällige Kennung pro geöffnetem Tab verwendet, die beim Neuladen verfällt. Rechtsgrundlage ist unser berechtigtes Interesse an der Verbesserung des Angebots (Art. 6 Abs. 1 lit. f DSGVO). Die Daten werden in unserer Datenbank bei Supabase (Frankfurt) gespeichert.</p>
       <h2>5. Speicherdauer</h2>
       <p>Bestelldaten bewahren wir entsprechend den gesetzlichen Aufbewahrungspflichten auf. Fragebogendaten ohne Bestellung löschen wir nach 12 Monaten.</p>
       <h2>6. Deine Rechte</h2>
