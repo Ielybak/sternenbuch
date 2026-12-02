@@ -4,7 +4,7 @@
 // puis renvoie un objet { posts, account } à envoyer à https://lenas-sternenbuch.de/api/admin/ingest.
 // Pubs produit : publiées à 21:00 du 4 au 10/12/2026, numérotées AD01…AD07 dans l'ordre.
 async (opts = {}) => {
-  const SINCE = opts.since || "2026-11-24";       // début de la phase test (revenus cumulés depuis)
+  const SINCE = opts.since || "2026-12-02";       // point de départ du suivi (revenus cumulés depuis)
   const USD_EUR = opts.usdEur || 0.86;
   const MAX = opts.max || 40;                       // nombre de publications récentes relevées
   const res = performance.getEntriesByType("resource").map((e) => e.name);
