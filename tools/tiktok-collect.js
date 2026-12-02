@@ -56,9 +56,9 @@ async (opts = {}) => {
       views: Number(i.play_count || 0), likes: Number(i.like_count || 0), comments: Number(i.comment_count || 0),
       shares: Number(i.share_count || 0), saves: Number(i.favorite_count || 0),
       avg_watch_s: ins.video_per_duration_realtime?.value?.value ?? null,
-      full_watch_pct: ins.video_finish_rate_realtime?.value?.value != null ? +(ins.video_finish_rate_realtime.value.value * 100).toFixed(1) : null,
+      full_watch_pct: (() => { const f = ins.realtime_finish_rate_history?.total ?? ins.video_finish_rate_realtime?.value?.value; return f ? +(f * 100).toFixed(1) : null; })(),
       retention_2s_pct: at2 ? +(at2.value * 100).toFixed(1) : null,
-      new_followers: ins.video_new_follower_realtime?.value?.value ?? null,
+      new_followers: ins.realtime_new_followers?.value?.value ?? ins.video_new_follower_realtime?.value?.value ?? null,
       reward_eur: ins.video_rewards_data?.total?.amount != null ? +(ins.video_rewards_data.total.amount * USD_EUR).toFixed(2) : null,
     });
     await new Promise((r) => setTimeout(r, 250));
