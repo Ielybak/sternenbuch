@@ -108,7 +108,7 @@ export default async function Depenses({ searchParams }: { searchParams: Promise
               {[...d.subs, { id: 0, name: "", category: "autre", amount: "", currency: "eur", period: "month", billing_day: 1, billing_month: null }].map((s: any) => {
                 const f = `sub-${s.id}`;
                 return (
-                  <tr key={s.id}>
+                  <tr key={`${s.id}:${s.name}:${s.category}:${s.amount}:${s.currency}:${s.period}:${s.billing_day}:${s.billing_month}`}>
                     <td><input form={f} name="name" className="name" defaultValue={s.name} placeholder={s.id ? "" : "Nouvel abonnement"} required /></td>
                     <td><select form={f} name="category" defaultValue={s.category}>{SUB_CATS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></td>
                     <td><input form={f} name="amount" className="amount" inputMode="decimal" defaultValue={s.amount === "" ? "" : String(Number(s.amount)).replace(".", ",")} placeholder="0" /></td>
