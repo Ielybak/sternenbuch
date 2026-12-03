@@ -77,18 +77,19 @@ export async function loadDashboard(days: number) {
 
   const [ordersQ, eventsAllQ, costsQ, postsQ, snapsQ, accQ, reportsQ, leadsQ, toolsQ, subsQ] = await Promise.all([
     all((a, b) => sb.from("orders").select("id,created_at,status,email,first_name,amount,amount_paid,paid_at,delivered_at,gift,partner,utm,gift_from").gte("created_at", earliest).order("created_at", { ascending: false }).range(a, b)),
-    all((a, b) => sb.from("events").select("ts,name,session,path,step,source,device").gte("ts", earliest).order("ts").range(a, b)),
+    all((a, b) => sb.from("events").select("ts,name,session,path,step,source,device,country").gte("ts", earliest).order("ts").range(a, b)),
     all((a, b) => sb.from("costs").select("*").gte("spent_on", earliest.slice(0, 10)).order("spent_on", { ascending: false }).range(a, b)),
     all((a, b) => sb.from("social_posts").select("*").order("published_at", { ascending: false }).range(a, b), 2000),
     all((a, b) => sb.from("social_snapshots").select("*").gte("captured_at", new Date(now - 90 * DAY).toISOString()).order("captured_at", { ascending: false }).range(a, b)),
     all((a, b) => sb.from("account_snapshots").select("*").order("captured_at", { ascending: false }).range(a, b), 2000),
     all((a, b) => sb.from("reports").select("*").order("created_at", { ascending: false }).range(a, b), 1000),
-    all((a, b) => sb.from("leads").select("created_at,newsletter,utm").gte("created_at", since).range(a, b)),
+    all((a, b) => sb.from("leads").select("id,created_at,email,first_name,sun,newsletter,utm").gte("created_at", since).range(a, b)),
     all((a, b) => sb.from("tool_balances").select("*").order("captured_at", { ascending: false }).range(a, b), 300),
     all((a, b) => sb.from("subscriptions").select("*").order("id").range(a, b), 200),
   ]);
   const missingTables = [eventsAllQ, costsQ, postsQ, snapsQ, accQ, reportsQ].some((q) => q.missing);
   const missingV2 = toolsQ.missing || subsQ.missing;
+  leadsQ.rows = leadsQ.rows.filter((l) => !l.utm?.test_lead); // contacts marqués « test » dans /admin/contacts
   const eventsQ = { ...eventsAllQ, rows: eventsAllQ.rows.filter((e) => e.ts >= since) };
   const eventsPrev = eventsAllQ.rows.filter((e) => e.ts < since);
 
@@ -170,6 +171,14 @@ export async function loadDashboard(days: number) {
     const r = row(sourceOf(o.utm?.utm_source ?? null, null));
     r.sales++; r.revenue += (o.amount_paid ?? o.amount) / 100;
   }
+  // Dernières visites, une ligne par visiteur (session), pour voir le parcours de chacun.
+  const visitsList = [...ses.entries()].filter(([, s]) => s.names.has("page_view")).map(([id, s]) => {
+    const evs = eventsQ.rows.filter((e) => e.session === id);
+    const steps = evs.filter((e) => e.name === "quiz_step" && e.step).map((e) => e.step as string);
+    const pages = [...new Set(evs.filter((e) => e.name === "page_view").map((e) => e.path as string))];
+    const reached = s.names.has("purchase") ? "achat" : s.checkout ? "paiement lancé" : s.offer ? "offre vue" : s.names.has("lead") ? "e-mail donné" : s.names.has("quiz_step") ? "quiz commencé" : "visite";
+    return { id, first: s.first, last: evs[evs.length - 1]?.ts ?? s.first, source: s.source, device: evs[0]?.device ?? null, country: evs.find((e) => e.country)?.country ?? null, pages, lastStep: steps[steps.length - 1] ?? null, reached, events: evs.length };
+  }).sort((a, b) => (a.first < b.first ? 1 : -1)).slice(0, 60);
   const funnel = [...funnelMap.values()].sort((a, b) => b.visits - a.visits || b.sales - a.sales);
   const total: FunnelRow = funnel.reduce((t, r) => ({
     source: "Total", visits: t.visits + r.visits, quiz: t.quiz + r.quiz, leads: t.leads + r.leads, offer: t.offer + r.offer,
@@ -292,7 +301,7 @@ export async function loadDashboard(days: number) {
       avgDeliveryMin, aiPerBook,
     },
     money: { stripeOk: stripeNetAll != null, profit, totalCosts, salesNetAll, rewardsSinceStart, rewardsNow, budget: BUDGET_EUR, costsByCat: byCat(costsAll), costsPeriodByCat: byCat(costsPeriod), costsRecent: costsQ.rows.slice(0, 15) },
-    funnel, total, stepDrop, daily, posts: posts.slice(0, 40), adTags,
+    funnel, total, stepDrop, daily, visitsList, leadsList: leadsQ.rows.slice().sort((a, b) => (a.created_at < b.created_at ? 1 : -1)), posts: posts.slice(0, 40), adTags,
     accounts: ["tiktok", "youtube"].map((p) => ({ platform: p, latest: accQ.rows.find((r) => r.platform === p) ?? null, week: accQ.rows.find((r) => r.platform === p && now - Date.parse(r.captured_at) >= 6 * DAY) ?? null })),
     orders: ordersQ.rows.slice(0, 25).map((o) => ({ ...o, test: isTest(o) })),
     reports: reportsQ.rows.slice(0, 8),
@@ -342,4 +351,33 @@ export async function ingest(sb: SupabaseClient, body: any): Promise<{ ok: boole
     return error ? { ok: false, error: error.message } : { ok: true, count: 1 };
   }
   return { ok: false, error: "type inconnu (posts | social | account | report | cost)" };
+}
+
+// ---------- Contacts (personnes qui ont terminé le quiz et donné leur e-mail) ----------
+export async function loadContacts(days: number) {
+  const sb = db();
+  if (!sb) return { error: "Supabase n'est pas configuré." } as const;
+  const sinceStart = new Date(BUSINESS_START + "T00:00:00+01:00").toISOString();
+  const raw = new Date(Date.now() - days * DAY).toISOString();
+  const since = raw > sinceStart ? raw : sinceStart;
+  const { rows: leads } = await all((a, b) => sb.from("leads").select("*").gte("created_at", since).order("created_at", { ascending: false }).range(a, b), 5000);
+  const emails = [...new Set(leads.map((l) => String(l.email).toLowerCase()))];
+  const orders: any[] = [];
+  for (let i = 0; i < emails.length; i += 100) {
+    const { data } = await sb.from("orders").select("id,email,status,amount_paid,amount,paid_at,utm").in("email", emails.slice(i, i + 100));
+    orders.push(...(data ?? []));
+  }
+  const paidBy = new Map<string, any[]>();
+  for (const o of orders) if (o.paid_at && PAID.includes(o.status)) { const k = String(o.email).toLowerCase(); paidBy.set(k, [...(paidBy.get(k) ?? []), o]); }
+  return { error: null, since, contacts: leads.map((l) => ({ ...l, test: !!l.utm?.test_lead, orders: paidBy.get(String(l.email).toLowerCase()) ?? [] })) } as const;
+}
+
+export async function loadContact(id: string) {
+  const sb = db();
+  if (!sb) return null;
+  const { data: lead } = await sb.from("leads").select("*").eq("id", id).maybeSingle();
+  if (!lead) return null;
+  const { data: others } = await sb.from("leads").select("id,created_at,concern").eq("email", lead.email).order("created_at", { ascending: false });
+  const { data: orders } = await sb.from("orders").select("id,created_at,status,amount,amount_paid,paid_at,delivered_at,partner,gift,utm").eq("email", lead.email).order("created_at", { ascending: false });
+  return { lead, others: (others ?? []).filter((o) => o.id !== id), orders: orders ?? [] };
 }

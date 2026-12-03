@@ -9,11 +9,13 @@ const I = {
   video: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M10 9l5 3-5 3z" /></>,
   wallet: <><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 10h18M16 14.5h2" /></>,
   chart: <path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6" />,
+  people: <><circle cx="9" cy="8" r="3.2" /><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 5.2a3 3 0 010 5.6M18 13.8c1.8.7 3 2.6 3 5.2" /></>,
 };
 const NAV: { href: string; label: string; short: string; icon: keyof typeof I }[] = [
   { href: "/admin", label: "Vue d'ensemble", short: "Accueil", icon: "home" },
   { href: "/admin/ventes", label: "Ventes", short: "Ventes", icon: "sales" },
   { href: "/admin/tunnel", label: "Trafic & tunnel", short: "Tunnel", icon: "funnel" },
+  { href: "/admin/contacts", label: "Contacts", short: "Contacts", icon: "people" },
   { href: "/admin/contenu", label: "Contenu TikTok/YouTube", short: "Contenu", icon: "video" },
   { href: "/admin/depenses", label: "Dépenses", short: "Dépenses", icon: "wallet" },
   { href: "/admin/analyses", label: "Analyses", short: "Analyses", icon: "chart" },

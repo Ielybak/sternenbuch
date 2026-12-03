@@ -110,3 +110,25 @@ export async function deleteSubscription(form: FormData) {
   await db()?.from("subscriptions").delete().eq("id", Number(form.get("id")));
   revalidatePath("/admin", "layout");
 }
+
+export async function markLeadTest(form: FormData) {
+  if (!(await isAdmin())) return;
+  const sb = db(); if (!sb) return;
+  const id = String(form.get("id") ?? "");
+  const { data } = await sb.from("leads").select("utm").eq("id", id).maybeSingle();
+  if (!data) return;
+  const utm = { ...(data.utm ?? {}) };
+  if (form.get("on") === "1") utm.test_lead = 1; else delete utm.test_lead;
+  await sb.from("leads").update({ utm }).eq("id", id);
+  revalidatePath("/admin", "layout");
+}
+
+/** « C'était moi » : supprime de la mesure d'audience toutes les actions d'une visite de test. */
+export async function deleteVisit(form: FormData) {
+  if (!(await isAdmin())) return;
+  const sb = db(); if (!sb) return;
+  const session = String(form.get("session") ?? "");
+  if (session.length < 8) return;
+  await sb.from("events").delete().eq("session", session);
+  revalidatePath("/admin", "layout");
+}
