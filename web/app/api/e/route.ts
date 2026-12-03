@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/server";
 import { sourceOf } from "@/lib/attribution";
+import { isAdmin } from "@/lib/admin";
 
 // Réception des événements de la mesure maison (voir lib/analytics.ts). Aucune IP n'est stockée.
 const NAMES = new Set(["page_view", "quiz_view", "quiz_step", "lead", "checkout_start", "purchase"]);
@@ -11,6 +12,11 @@ const str = (v: unknown, n = 80) => (typeof v === "string" && v.trim() ? v.trim(
 export async function POST(req: NextRequest) {
   const ua = req.headers.get("user-agent") || "";
   if (!ua || BOT.test(ua)) return new NextResponse(null, { status: 204 });
+  // Visites de Yanis exclues : tout navigateur connecté à /admin (cookie), ou IP listée dans EXCLUDE_IPS (séparées par des virgules).
+  if (await isAdmin()) return new NextResponse(null, { status: 204 });
+  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
+  const excluded = (process.env.EXCLUDE_IPS || "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (ip && excluded.includes(ip)) return new NextResponse(null, { status: 204 });
   const b = await req.json().catch(() => null);
   const name = str(b?.name, 30);
   const session = str(b?.session, 64);

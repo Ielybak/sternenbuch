@@ -9,7 +9,7 @@ export default function Login() {
       <h1>Pilotage</h1>
       <p>Tableau de bord privé de Lenas Sternenbuch.</p>
       <input type="password" name="password" placeholder="Mot de passe" autoComplete="current-password" required autoFocus />
-      <button disabled={pending}>{pending ? "…" : "Entrer"}</button>
+      <button className="adm-btn" disabled={pending}>{pending ? "…" : "Entrer"}</button>
       {state?.error && <p className="adm-err">{state.error}</p>}
     </form>
   );
