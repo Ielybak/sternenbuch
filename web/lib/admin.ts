@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { db, stripe } from "./server";
 import { currentPromo, PROMOS } from "./offer";
 import { sourceOf } from "./attribution";
+import { KIE_USD_PER_CREDIT } from "./connectors";
 
 // ---------- Accès ----------
 export const ADMIN_COOKIE = "sb_admin";
@@ -68,45 +69,58 @@ export async function loadDashboard(days: number) {
   // Rien n'est compté avant le point de départ, quelle que soit la période choisie.
   const rawSince = new Date(now - days * DAY).toISOString();
   const since = rawSince > sinceStart ? rawSince : sinceStart;
-  const earliest = since;
+  // Période précédente de même durée (pour les variations), jamais avant le point de départ.
+  const rawPrev = new Date(Date.parse(since) - days * DAY).toISOString();
+  const prevSince = rawPrev > sinceStart ? rawPrev : sinceStart;
+  const hasPrev = prevSince < since;
+  const earliest = prevSince;
 
-  const [ordersQ, eventsQ, costsQ, postsQ, snapsQ, accQ, reportsQ, leadsQ] = await Promise.all([
+  const [ordersQ, eventsAllQ, costsQ, postsQ, snapsQ, accQ, reportsQ, leadsQ, toolsQ, subsQ] = await Promise.all([
     all((a, b) => sb.from("orders").select("id,created_at,status,email,first_name,amount,amount_paid,paid_at,delivered_at,gift,partner,utm,gift_from").gte("created_at", earliest).order("created_at", { ascending: false }).range(a, b)),
-    all((a, b) => sb.from("events").select("ts,name,session,path,step,source,device").gte("ts", since).order("ts").range(a, b)),
+    all((a, b) => sb.from("events").select("ts,name,session,path,step,source,device").gte("ts", earliest).order("ts").range(a, b)),
     all((a, b) => sb.from("costs").select("*").gte("spent_on", earliest.slice(0, 10)).order("spent_on", { ascending: false }).range(a, b)),
     all((a, b) => sb.from("social_posts").select("*").order("published_at", { ascending: false }).range(a, b), 2000),
     all((a, b) => sb.from("social_snapshots").select("*").gte("captured_at", new Date(now - 90 * DAY).toISOString()).order("captured_at", { ascending: false }).range(a, b)),
     all((a, b) => sb.from("account_snapshots").select("*").order("captured_at", { ascending: false }).range(a, b), 2000),
     all((a, b) => sb.from("reports").select("*").order("created_at", { ascending: false }).range(a, b), 1000),
     all((a, b) => sb.from("leads").select("created_at,newsletter,utm").gte("created_at", since).range(a, b)),
+    all((a, b) => sb.from("tool_balances").select("*").order("captured_at", { ascending: false }).range(a, b), 300),
+    all((a, b) => sb.from("subscriptions").select("*").order("id").range(a, b), 200),
   ]);
-  const missingTables = [eventsQ, costsQ, postsQ, snapsQ, accQ, reportsQ].some((q) => q.missing);
+  const missingTables = [eventsAllQ, costsQ, postsQ, snapsQ, accQ, reportsQ].some((q) => q.missing);
+  const missingV2 = toolsQ.missing || subsQ.missing;
+  const eventsQ = { ...eventsAllQ, rows: eventsAllQ.rows.filter((e) => e.ts >= since) };
+  const eventsPrev = eventsAllQ.rows.filter((e) => e.ts < since);
 
   const orders = ordersQ.rows.filter((o) => !isTest(o));
   const paid = orders.filter((o) => PAID.includes(o.status) && o.paid_at);
   const inPeriod = (iso?: string | null) => !!iso && iso >= since;
   const paidPeriod = paid.filter((o) => inPeriod(o.paid_at));
+  const paidPrev = paid.filter((o) => o.paid_at >= prevSince && o.paid_at < since && !o.utm?.gift_only);
   const revenue = (list: any[]) => list.reduce((s, o) => s + (o.amount_paid ?? o.amount ?? 0), 0) / 100;
   const books = paidPeriod.filter((o) => !(o.utm?.gift_only));
   const giftOnly = paidPeriod.filter((o) => o.utm?.gift_only);
 
   // ---------- Stripe : encaissé net (après frais / TVA retenue) ----------
-  let stripeNet: number | null = null, stripeGross: number | null = null, stripeNetAll: number | null = null;
+  let stripeNet: number | null = null, stripeGross: number | null = null, stripeNetAll: number | null = null, stripeNetPrev: number | null = null;
   try {
-    let net = 0, gross = 0, netAll = 0;
+    let net = 0, gross = 0, netAll = 0, netPrev = 0;
     for await (const t of stripe().balanceTransactions.list({ created: { gte: Math.floor(Date.parse(earliest) / 1000) }, limit: 100 })) {
       if (t.type === "payout" || t.type === "payout_cancel" || t.type === "payout_failure") continue;
       const v = t.net / 100;
       if (t.created * 1000 >= Date.parse(sinceStart)) netAll += v;
       if (t.created * 1000 >= Date.parse(since)) { net += v; gross += t.amount / 100; }
+      else if (t.created * 1000 >= Date.parse(prevSince)) netPrev += v;
     }
-    stripeNet = net; stripeGross = gross; stripeNetAll = netAll;
+    stripeNet = net; stripeGross = gross; stripeNetAll = netAll; stripeNetPrev = netPrev;
   } catch (e) { console.error("stripe balance", e); }
 
   // ---------- Dépenses ----------
   const costEur = (c: any) => Number(c.amount_eur ?? 0) + Number(c.amount_usd ?? 0) * USD_EUR;
   const costsAll = costsQ.rows.filter((c) => c.spent_on >= BUSINESS_START);
-  const costsPeriod = costsQ.rows.filter((c) => c.spent_on >= since.slice(0, 10));
+  const costsPeriod = costsQ.rows.filter((c) => c.spent_on >= berlinDay(since));
+  const costsPrev = costsQ.rows.filter((c) => c.spent_on >= berlinDay(prevSince) && c.spent_on < berlinDay(since));
+  const sumCosts = (l: any[]) => l.reduce((s, c) => s + costEur(c), 0);
   const byCat = (list: any[]) => {
     const m: Record<string, number> = {};
     for (const c of list) m[c.category] = (m[c.category] ?? 0) + costEur(c);
@@ -172,11 +186,33 @@ export async function loadDashboard(days: number) {
   const dayKeys: string[] = [];
   for (let t = Math.max(now - (days - 1) * DAY, Date.parse(sinceStart)); t <= now; t += DAY) dayKeys.push(berlinDay(t));
   if (dayKeys[dayKeys.length - 1] !== berlinDay(now)) dayKeys.push(berlinDay(now));
-  const daily = dayKeys.map((d) => ({ day: d, visits: 0, leads: 0, sales: 0, revenue: 0 }));
+  const daily = dayKeys.map((d) => ({ day: d, visits: 0, leads: 0, sales: 0, revenue: 0, costs: 0 }));
   const dIdx = new Map(daily.map((d, i) => [d.day, i]));
   for (const s of ses.values()) if (s.names.has("page_view")) { const i = dIdx.get(s.day); if (i != null) daily[i].visits++; }
   for (const l of leadsQ.rows) { const i = dIdx.get(berlinDay(l.created_at)); if (i != null) daily[i].leads++; }
   for (const o of books) { const i = dIdx.get(berlinDay(o.paid_at)); if (i != null) { daily[i].sales++; daily[i].revenue += (o.amount_paid ?? o.amount) / 100; } }
+  for (const c of costsPeriod) { const i = dIdx.get(c.spent_on); if (i != null) daily[i].costs += costEur(c); }
+
+  // ---------- Période précédente (variations des cartes) ----------
+  const prevSessions = new Set(eventsPrev.filter((e) => e.name === "page_view").map((e) => e.session));
+  const visitsPrev = prevSessions.size;
+  const salesPrev = paidPrev.length;
+  const profitPeriod = (stripeNet ?? revenue(paidPeriod)) - sumCosts(costsPeriod);
+  const profitPrev = (stripeNetPrev ?? revenue(paidPrev)) - sumCosts(costsPrev);
+  const prev = hasPrev ? { visits: visitsPrev, sales: salesPrev, conv: visitsPrev ? salesPrev / visitsPrev : null, profit: profitPrev } : null;
+
+  // ---------- Outils connectés ----------
+  const lastTool = (t: string) => toolsQ.rows.find((r) => r.tool === t) ?? null;
+  const kieNow = lastTool("kie"), elNow = lastTool("elevenlabs"), lastRun = lastTool("_run");
+  const runResults: { tool: string; ok: boolean; skipped?: boolean; detail: string }[] = Array.isArray(lastRun?.raw) ? lastRun.raw : [];
+  const tools = {
+    kie: kieNow ? { credits: Number(kieNow.balance), usd: Number(kieNow.balance) * KIE_USD_PER_CREDIT, at: kieNow.captured_at } : null,
+    elevenlabs: elNow ? { used: Number(elNow.used), quota: Number(elNow.quota), tier: elNow.raw?.tier ?? null, resets: elNow.resets_at, at: elNow.captured_at } : null,
+    lastRun: lastRun ? { at: lastRun.captured_at, results: runResults } : null,
+    claudeSpentUsd: costsAll.filter((c) => c.category === "claude_api").reduce((s, c) => s + Number(c.amount_usd ?? 0), 0),
+    kieSpentUsd: costsAll.filter((c) => c.category === "kie").reduce((s, c) => s + Number(c.amount_usd ?? 0), 0),
+  };
+  const subs = subsQ.rows;
 
   // ---------- Contenus ----------
   const latest = new Map<string, any>();
@@ -232,10 +268,19 @@ export async function loadDashboard(days: number) {
     const left = (Date.parse(promo.until) - now) / DAY;
     if (left < 3) alerts.push({ level: "info", text: `${promo.label} : fin dans ${left < 1 ? Math.round(left * 24) + " h" : Math.ceil(left) + " jours"} (${promo.untilShort}), prix normal ensuite.` });
   }
+  if (missingV2) alerts.push({ level: "attention", text: "Connexions automatiques pas encore activées : coller supabase/dashboard-v2.sql dans Supabase > SQL Editor." });
+  if (tools.kie && tools.kie.credits < 1000) alerts.push({ level: tools.kie.credits < 400 ? "critique" : "attention", text: `Crédit KIE bas : ${Math.round(tools.kie.credits)} crédits restants (≈ ${tools.kie.usd.toFixed(2).replace(".", ",")} $), soit environ ${Math.max(0, Math.floor(tools.kie.credits / 600))} vidéo(s) podcast.` });
+  if (tools.elevenlabs && tools.elevenlabs.quota > 0 && tools.elevenlabs.used / tools.elevenlabs.quota > 0.85) alerts.push({ level: "attention", text: `ElevenLabs : ${Math.round(tools.elevenlabs.used / tools.elevenlabs.quota * 100)} % des caractères du mois utilisés.` });
+  for (const r of runResults) {
+    if (!r.ok && !r.skipped) alerts.push({ level: "attention", text: `Relevé automatique ${r.tool} en échec : ${r.detail}` });
+  }
+  if (!missingV2 && lastRun && now - Date.parse(lastRun.captured_at) > 36 * 3600000) alerts.push({ level: "info", text: "Relevé automatique des outils pas lancé depuis plus de 36 h." });
+  const subsTodo = subs.filter((x) => x.active && !(Number(x.amount) > 0));
+  if (subsTodo.length) alerts.push({ level: "info", text: `${subsTodo.length} abonnement(s) sans montant (${subsTodo.map((x) => x.name).join(", ")}) : à renseigner une fois dans Dépenses.` });
   if (aiPerBook != null && aiPerBook > 3.5) alerts.push({ level: "attention", text: `Coût IA moyen par livre élevé : ${aiPerBook.toFixed(2)} $ (repère 2,40 $).` });
 
   return {
-    error: null, now, days, since, missingTables,
+    error: null, now, days, since, missingTables, missingV2, prev, profitPeriod, tools, subs,
     kpi: {
       revenueGross: revenue(paidPeriod), stripeNet, stripeGross, sales: books.length, giftOnly: giftOnly.length,
       aov: books.length ? revenue(books) / books.length : null,
