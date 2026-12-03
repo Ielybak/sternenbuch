@@ -5,8 +5,8 @@ import { markLeadTest } from "../actions";
 
 export const dynamic = "force-dynamic";
 
-export const SIGN_FR: Record<string, string> = { aries: "Bélier", taurus: "Taureau", gemini: "Gémeaux", cancer: "Cancer", leo: "Lion", virgo: "Vierge", libra: "Balance", scorpio: "Scorpion", sagittarius: "Sagittaire", capricorn: "Capricorne", aquarius: "Verseau", pisces: "Poissons" };
-export const CONCERN_FR: Record<string, string> = { love: "amour", career: "travail", self: "soi-même", money: "argent", family: "famille", health: "santé", purpose: "sens de la vie" };
+export const SIGN_FR: Record<string, string> = { aries: "Bélier", taurus: "Taureau", gemini: "Gémeaux", cancer: "Cancer", leo: "Lion", virgo: "Vierge", libra: "Balance", scorpio: "Scorpion", sagittarius: "Sagittaire", capricorn: "Capricorne", aquarius: "Verseau", pisces: "Poissons", Widder: "Bélier", Stier: "Taureau", Zwillinge: "Gémeaux", Krebs: "Cancer", "Löwe": "Lion", Jungfrau: "Vierge", Waage: "Balance", Skorpion: "Scorpion", "Schütze": "Sagittaire", Steinbock: "Capricorne", Wassermann: "Verseau", Fische: "Poissons" };
+export const CONCERN_FR: Record<string, string> = { love: "amour", career: "travail", self: "soi-même", money: "argent", family: "famille", health: "santé", purpose: "sens de la vie", liebe: "l'amour", familie: "la famille", neuanfang: "un nouveau départ", ich: "soi-même", jahr: "l'année à venir" };
 
 export default async function Contacts({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const days = periodOf((await searchParams).p);
