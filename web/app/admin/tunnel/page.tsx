@@ -61,7 +61,7 @@ export default async function Tunnel({ searchParams }: { searchParams: Promise<{
 
         <section className="adm-card c12">
           <h2>Dernières visites</h2>
-          <p className="hint">Une ligne par visiteur. Si une ligne est une de tes visites d'avant l'exclusion automatique, clique sur « C'était moi » pour la retirer des statistiques (définitif).</p>
+          <p className="hint">Une ligne par visiteur. Si une ligne est une de tes visites d'avant l'exclusion automatique, ou un robot (souvent « Direct », ordinateur, pays lointain, page d'accueil seule), clique sur « Retirer » pour l'enlever des statistiques (définitif).</p>
           {d.visitsList.length === 0 ? <p className="adm-empty">Pas encore de visite sur la période.</p> : <div className="adm-scroll"><table>
             <thead><tr><th>Arrivée</th><th>Source</th><th>Appareil</th><th>Pays</th><th>Pages vues</th><th>Jusqu'où</th><th></th></tr></thead>
             <tbody>
@@ -70,7 +70,7 @@ export default async function Tunnel({ searchParams }: { searchParams: Promise<{
                   <td>{dt(v.first)}</td><td>{SRC[v.source] ?? v.source}</td><td>{v.device ?? "?"}</td><td>{v.country ?? "?"}</td>
                   <td><small>{v.pages.join(", ") || "/"}</small></td>
                   <td>{v.reached}{v.lastStep && v.reached === "quiz commencé" ? <small> (arrêt : {STEP_FR[v.lastStep] ?? v.lastStep})</small> : null}</td>
-                  <td className="num"><form action={deleteVisit}><input type="hidden" name="session" value={v.id} /><button className="adm-btn adm-ghost small" title="Retirer cette visite des statistiques">C'était moi</button></form></td>
+                  <td className="num"><form action={deleteVisit}><input type="hidden" name="session" value={v.id} /><button className="adm-btn adm-ghost small" title="Retirer cette visite des statistiques (toi ou un robot)">Retirer</button></form></td>
                 </tr>
               ))}
             </tbody>
